@@ -27,12 +27,11 @@ exclude applicable taxes:
 | 4C16G Pro | 4 | 16 GB | 20 GB | $399 | No trial |
 | 8C32G Enterprise | 8 | 32 GB | 50 GB | $799 | No trial |
 
-Managed storage is the capacity listed on the Cluster creation page. It is
-separate from the Atlas databases you provide during storage setup and does not
-include capacity or credits in your own Atlas account. Account for
+Managed storage covers the Cluster's own platform storage, separate from the
+MongoDB Atlas deployment you connect during setup. Account for
 [databases you manage separately](/docs/manage/data-responsibilities#identify-who-manages-each-resource)
-when estimating pipeline costs—the tapstate trial does not waive charges from
-those providers.
+when estimating total costs, as the tapstate trial does not cover charges from
+third-party database providers.
 
 - **7-day Starter trial:** Each organization is eligible for one 7-day
   **2C8G Starter** trial and can start without a payment card. Automatic
@@ -74,107 +73,101 @@ those providers.
 
 [![Plans and billing showing a Starter trial and the selected plan](/images/cloud/billing-plan.png)](/images/cloud/billing-plan.png)
 
-Check **Clusters** separately for resource readiness before opening a
-workspace; an active subscription or **Auto-renew** label alone does not confirm
-that provisioning succeeded or that a trial has a payment method on file.
-In-place plan upgrades and downgrades are not currently available—[contact
-support](#get-help) before canceling or creating a second subscription, as a new
-subscription creates a separate Cluster lifecycle without migrating pipelines or
-data.
+Check **Clusters** separately to confirm provisioning has finished before
+opening the workspace. In-place plan upgrades and downgrades are not yet
+available; [contact support](#get-help) before canceling or starting another
+subscription, since a new subscription provisions a separate Cluster without
+migrating pipelines or data.
 
 ## Cancel a subscription
 
-Cancellation stops renewal at the end of the current trial or paid period; the
-Cluster remains usable until that date. At period end, the platform terminates
-the Cluster and reclaims platform-provided databases (such as the
-platform-managed Configuration database in a three-layer installation). Your
-own Atlas cache and application databases remain your responsibility—save or
-export any required configuration and data beforehand (see
+Canceling a subscription turns off renewal at the end of the current trial or
+paid period, and the Cluster stays accessible until that date. When the period
+ends, tapstate terminates the Cluster and reclaims its platform-provided
+Configuration database. Your own Atlas cache and application databases remain in
+your Atlas account, so export or back up any configuration and data you need
+beforehand (see
 [retention and cancellation](/docs/manage/data-responsibilities#plan-for-retention-and-cancellation)).
 
 1. Open **Plans & billing** in the intended organization.
 2. Verify the associated **Cluster** and **Current period**.
-3. Select **Cancel subscription**, review the confirmation, and confirm
-   **Yes, cancel** only if you want to stop renewal.
-4. Refresh Billing and confirm **Pending cancellation**, the expected period end,
-   and that automatic renewal is off.
+3. Select **Cancel subscription**, review the confirmation, and select
+   **Yes, cancel**.
+4. Refresh **Plans & billing** to confirm **Pending cancellation**, the
+   scheduled end date, and that automatic renewal is off.
 
-Stopping a pipeline does not cancel a subscription, and cancellation does not
-automatically delete or back up customer-managed Atlas databases.
+<Aside type="note">
+  Stopping a pipeline does not cancel a subscription, and canceling a
+  subscription does not delete or back up your MongoDB Atlas databases.
+</Aside>
 
 **Refund policy:** Tapstate does not offer voluntary or prorated refunds for
-unused time, including mid-period cancellation or a renewal not canceled in
-time (refunds required by applicable law remain available; the free trial has no
-subscription charge). See the
-[Subscription & Cancellation Policy, section 6](https://tapstate.com/legal/subscription-policy)
+unused time, including mid-period cancellation or uncancelled renewals (refunds
+required by applicable law remain available; the free trial has no charge). See
+the [Subscription & Cancellation Policy, section 6](https://tapstate.com/legal/subscription-policy)
 and [Terms of Service](https://tapstate.com/legal/eula), or
 [contact support](#get-help) with your subscription ID, amount, and charge date
-for a disputed charge. A support request alone does not cancel renewal.
+for a disputed charge. Opening a support ticket does not cancel auto-renewal.
 
 ## Billing FAQ
 
 <Accordions>
-<Accordion id="checkout-did-not-complete" title="Checkout timed out or did not complete—should I try again?">
+<Accordion id="checkout-did-not-complete" title="Checkout timed out or did not complete. Should I try again?">
 
-No—do not start another checkout immediately. Return to the organization
-console and refresh **Plans & billing** first to see whether the attempt went
-through. For a declined payment, follow the instructions from Stripe or your
-card issuer; an interrupted browser tab does not prove payment failed. If the
-status stays unclear, [contact support](#get-help) with the visible status and
-attempt timestamp.
+No. Do not start another checkout right away. Return to the organization console
+and refresh **Plans & billing** first to see whether the attempt went through.
+If a card was declined, follow the instructions from Stripe or your card issuer.
+If the status stays unclear, [contact support](#get-help) with the displayed
+status and attempt timestamp.
 
 </Accordion>
 <Accordion id="bank-authentication" title="Why is my bank asking for 3D Secure (3DS) or extra verification?">
 
 Stripe may require bank authentication such as 3DS before authorizing renewal
-or charging a card. Complete the prompt in the payment flow, then return to
-**Plans & billing** and refresh. Completing bank verification alone does not
-confirm the subscription or Cluster is ready until provisioning finishes.
+or charging a card. Complete the bank prompt, then return to **Plans & billing**
+and refresh to confirm subscription activation and Cluster provisioning.
 
 </Accordion>
 <Accordion id="duplicate-checkout" title="What if checkout was submitted more than once?">
 
-Refresh **Plans & billing** in the organization console and check both the
-subscriptions and associated Clusters before retrying—do not create another
-organization or subscription to work around an uncertain payment state. If you
-see duplicate subscriptions or unexpected charges, report all affected
-subscription IDs, amounts, and attempt timestamps to [support](#get-help).
+Refresh **Plans & billing** in the organization console and check both your
+subscriptions and Clusters before retrying. Do not create another organization
+or subscription to work around an uncertain payment state. If you see duplicate
+subscriptions or unexpected charges, send the affected subscription IDs,
+amounts, and timestamps to [support](#get-help).
 
 </Accordion>
 <Accordion id="missing-plan-or-price" title="Why are my plan or price details missing in Billing?">
 
 Confirm that you are viewing the intended organization in **Plans & billing**
-and select **Refresh**. A missing display does not mean a zero charge, and the
-public pricing table above does not override an existing subscription's terms.
-Use your Stripe checkout confirmation email when asking [support](#get-help) to
-reconcile the subscription rather than creating a replacement subscription.
+and select **Refresh**. A missing label does not mean a zero charge; use your
+Stripe checkout confirmation email and [contact support](#get-help) to reconcile
+the subscription rather than creating a replacement.
 
 </Accordion>
 <Accordion id="trial-dates-do-not-match" title="Why do signup and Billing show different trial dates?">
 
-Starter's free trial always runs for 7 days. Do not infer an extended trial
-from a conflicting date during setup; include both displayed dates and your
-subscription ID when asking [support](#get-help) to confirm the true period end.
+The Starter free trial runs for 7 days. If signup and Billing display different
+end dates, send both dates and your subscription ID to
+[support](#get-help) to confirm the exact end date.
 
 </Accordion>
-<Accordion id="payment-completed-but-the-cluster-is-not-ready" title="Payment completed, but my Cluster is not ready—what should I do?">
+<Accordion id="payment-completed-but-the-cluster-is-not-ready" title="Payment completed, but my Cluster is not ready. What should I do?">
 
-On the setup page, **Waiting for Stripe to confirm the payment…** means
-confirmation is still pending; keep the page open or select **Retry** if it
-errors rather than starting a new checkout. If provisioning stops with
-**Provisioning interrupted**, inspect the failed stage and use **Retry
-Provisioning** when offered. If you closed the tab, check **Clusters** and
-**Plans & billing** for the existing subscription and report the Cluster name,
-subscription ID, timestamp, and visible message to [support](#get-help) if the
-error persists.
+**Waiting for Stripe to confirm the payment…** means payment confirmation is
+still pending. Keep the tab open, or select **Retry** if an error appears,
+rather than starting a new checkout. If provisioning stops with **Provisioning
+interrupted**, use **Retry Provisioning** when offered. If you already closed
+the tab, check **Clusters** and **Plans & billing** for the existing
+subscription and send the Cluster name, subscription ID, timestamp, and message
+to [support](#get-help) if the error persists.
 
 </Accordion>
-<Accordion id="cluster-still-opens-after-cancellation" title="I canceled my subscription, why does my Cluster still open?">
+<Accordion id="cluster-still-opens-after-cancellation" title="I canceled my subscription, so why does my Cluster still open?">
 
-Cancellation takes effect at the end of the current trial or paid billing
-period, so the Cluster remains accessible until that date. Refresh **Plans &
-billing** to verify **Pending cancellation** and the scheduled end date rather
-than assuming the cancellation request failed.
+Cancellation takes effect at the end of the current trial or paid period, so the
+Cluster remains usable until that date. Refresh **Plans & billing** to verify
+**Pending cancellation** and the scheduled end date.
 
 </Accordion>
 </Accordions>

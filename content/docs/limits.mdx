@@ -86,10 +86,10 @@ relational write targets, and a connector listed in a preparation guide may
 need additional setup in Cloud.
 
 Db2 LUW CDC requires a prepared native runtime. Db2 for i (`db2i`) is a
-separately registered source-only Preview connector—not pre-bundled in the
-default Cloud setup or local playground—and retains its own Preview limits.
-RDS MySQL also retains its Preview limits; do not treat managed variants or
-separately registered previews as interchangeable with the base database setup.
+separately registered source-only connector and is not pre-bundled in the
+default Cloud setup or local playground.
+RDS MySQL retains its Preview limits; do not treat managed variants or
+separately registered connectors as interchangeable with the base database setup.
 
 ## Version-specific issues
 
@@ -97,9 +97,9 @@ Before reloading a target, review [start checks](/docs/guides/build-a-pipeline#r
 and the [completed-snapshot restart limitation](/docs/guides/build-a-pipeline#completed-snapshot-restarts).
 For filtered MySQL results, test the full match → nonmatch → match cycle; see
 [filtered result limitations](/docs/reference/transforms#maintain-a-filtered-result).
-Self-hosted deployments have their own
-[v0.8 known limits and issues](/docs/releases/v0.8#known-limits-and-issues)
-and [v0.7 release limits](/docs/releases/v0.7#known-limits-and-issues).
+For release-specific issues on self-hosted deployments, check the
+[release notes](/docs/releases/v0.8#known-limits-and-issues) for your installed
+version.
 
 For a failed connection or stalled pipeline, start with
 [Troubleshooting](/docs/guides/troubleshooting). Stopping a pipeline does not

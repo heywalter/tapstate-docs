@@ -13,6 +13,7 @@ ai:
   aliases: [mysql snapshot, mysql full load, mysql cdc, mysql binlog, mysql source]
 ---
 
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { ConnectorProfile, ValidationStatusGuide } from '@/components/mdx';
 import { SourceModeTab, SourceModeTabs } from '@/components/source-mode-tabs';
 
@@ -25,16 +26,24 @@ import { SourceModeTab, SourceModeTabs } from '@/components/source-mode-tabs';
   compatibility="MySQL 5.0–9.x · Single node and primary-replica"
 />
 
-For Cloud version and deployment scope, check [Supported connectors](/docs/connectors#supported-connectors).
 Already prepared the database? [Connect it in the Web application](#connect-to-mysql).
 
 ## Before you begin
 
-In Cloud, select the connector in **Data Sources**, check
-[Supported connectors](/docs/connectors#supported-connectors), and allow the
-[Cluster's outbound address](/docs/manage/clusters#prepare-network-access)
-through the MySQL firewall. The registration commands below apply to servers
-you administer.
+<Tabs items={["Cloud", "Self-hosted"]} groupId="deployment" persist label="Deployment">
+<Tab value="Cloud">
+
+- Select **MySQL** in **Data Sources** and check [Supported connectors](/docs/connectors#supported-connectors) for version scope.
+- Allow your [Cluster's outbound address](/docs/manage/clusters#prepare-network-access) through the MySQL firewall.
+
+</Tab>
+<Tab value="Self-hosted">
+
+- Register the `mysql` connector on your server if it is not already pre-seeded ([Register and test connectors](/docs/guides/register-connectors)).
+- Allow your tapstate server host to reach the MySQL endpoint and port.
+
+</Tab>
+</Tabs>
 
 <span id="source" />
 

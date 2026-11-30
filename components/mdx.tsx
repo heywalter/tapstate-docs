@@ -251,114 +251,357 @@ export function ProductOverviewHero() {
   );
 }
 
-function ArchitectureNode({
-  title,
-  description,
-  icon: Icon,
-  accent = false,
-}: {
-  title: string;
-  description: string;
-  icon: typeof Database;
-  accent?: boolean;
-}) {
-  return (
-    <div className={`min-w-0 rounded-xl border p-3.5 ${accent ? 'border-fd-primary/25 bg-fd-primary/[0.07]' : 'border-fd-border bg-fd-background/85'}`}>
-      <div className="flex items-center gap-2">
-        <Icon aria-hidden="true" className={`size-4 ${accent ? 'text-fd-primary' : 'text-fd-muted-foreground'}`} />
-        <p className="m-0 text-sm font-semibold text-fd-foreground">{title}</p>
-      </div>
-      <p className="mb-0 mt-2 text-xs leading-5 text-fd-muted-foreground">{description}</p>
-    </div>
-  );
-}
-
 /** Shows the control and data paths in the current preview. */
 export function PreviewArchitecture() {
+  const storageLayers = [
+    'Configuration (resources & keys)',
+    'Durable cache (checkpoints, change logs & nest state)',
+    'Application data (materialized views)',
+  ];
+
   return (
     <figure className="not-prose my-8 overflow-hidden rounded-2xl border border-fd-border bg-fd-card shadow-sm shadow-black/[0.03] dark:shadow-none">
       <figcaption className="border-b border-fd-border px-5 py-4">
         <p className="m-0 text-sm font-semibold text-fd-foreground">Current preview architecture</p>
-        <p className="mb-0 mt-1 text-xs leading-5 text-fd-muted-foreground">Tapstate captures database changes, transforms records in flight, and maintains current operational state.</p>
+        <p className="mb-0 mt-1 text-xs leading-5 text-fd-muted-foreground">
+          Control path, runtime Capture–Transform–Serve flow, and three-layer storage.
+        </p>
       </figcaption>
-      <section aria-label="Current preview control and data paths" className="grid gap-2 rounded-xl border border-fd-border bg-fd-muted/20 p-4 sm:grid-cols-[minmax(0,1fr)_2rem_minmax(17rem,1.25fr)_2rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_auto_auto_auto_auto_auto] sm:gap-x-2 sm:gap-y-2 sm:p-5">
-        <p className="order-1 mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-fd-primary sm:col-start-1 sm:row-start-1 sm:mb-0">Control path</p>
-        <div className="order-2 sm:col-start-3 sm:row-start-2">
-          <WorkflowNode title="Pipeline draft" description="Connect sources and define the data path." icon={FileText} />
+
+      <div className="p-4 sm:p-5">
+        <section
+          aria-label="Control path"
+          className="rounded-xl border border-fd-border bg-fd-muted/20 p-4"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Layers3 aria-hidden="true" className="size-4 text-fd-primary" />
+              <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-fd-primary">
+                Control path
+              </p>
+            </div>
+            <span className="text-xs text-fd-muted-foreground">
+              Web application (plus CLI, REST &amp; MCP on self-hosted)
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] sm:items-stretch">
+            <div className="min-w-0 rounded-xl border border-fd-border bg-fd-background p-3.5">
+              <div className="flex items-center gap-2">
+                <FileText aria-hidden="true" className="size-4 shrink-0 text-fd-muted-foreground" />
+                <p className="m-0 text-sm font-semibold text-fd-foreground">Pipeline draft</p>
+              </div>
+              <p className="mb-0 mt-1.5 text-xs leading-5 text-fd-muted-foreground">
+                Connect sources, select tables, and define transforms.
+              </p>
+            </div>
+            <WorkflowArrow label="save / preview" />
+            <div className="min-w-0 rounded-xl border border-fd-primary/25 bg-fd-primary/[0.06] p-3.5">
+              <div className="flex items-center gap-2">
+                <Layers3 aria-hidden="true" className="size-4 shrink-0 text-fd-primary" />
+                <p className="m-0 text-sm font-semibold text-fd-foreground">Web application</p>
+              </div>
+              <p className="mb-0 mt-1.5 text-xs leading-5 text-fd-muted-foreground">
+                Publish and start runs; inspect Monitoring, Logs, Views, and Validation.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div className="flex justify-center py-2.5" aria-hidden="true">
+          <span className="inline-flex flex-col items-center gap-1 text-[0.7rem] font-medium text-fd-muted-foreground">
+            <span className="rounded-full border border-fd-border bg-fd-background px-2.5 py-0.5">
+              submit &amp; observe (HTTP/S)
+            </span>
+            <ArrowRight className="size-4 rotate-90 text-fd-primary" />
+          </span>
         </div>
-        <div className="order-3 sm:col-start-3 sm:row-start-3">
-          <WorkflowVerticalArrow label="save / preview" />
-        </div>
-        <div className="order-4 sm:col-start-3 sm:row-start-4">
-          <WorkflowNode title="Web application" description="Publish and start; inspect monitoring, validation, and logs." icon={Layers3} accent />
-        </div>
-        <div className="order-5 sm:col-start-3 sm:row-start-5">
-          <WorkflowVerticalArrow label="Submit (HTTP/S)" />
-        </div>
-        <p className="order-6 mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-fd-primary sm:col-start-1 sm:row-start-6 sm:mb-0 sm:self-start">Data path</p>
-        <div className="order-7 sm:col-start-1 sm:row-start-7">
-          <WorkflowNode title="Database sources" description="Initial snapshots and ongoing CDC from MySQL, PostgreSQL, Oracle, SQL Server, or Db2." icon={Database} />
-        </div>
-        <div className="order-8 sm:col-start-2 sm:row-start-7">
-          <WorkflowArrow />
-        </div>
-        <div className="order-9 sm:col-start-3 sm:row-start-7">
-          <WorkflowNode title="tapstate" subtitle="Capture & transform" description="Runs pipelines, tracks durable checkpoints, and reports observations." icon={Server} accent />
-        </div>
-        <div className="order-10 sm:col-start-4 sm:row-start-7">
-          <WorkflowArrow />
-        </div>
-        <div className="order-11 sm:col-start-5 sm:row-start-7">
-          <WorkflowNode title="MongoDB / Atlas" description="Materializes views and serves current operational state." icon={Layers3} />
-        </div>
-      </section>
+
+        <section
+          aria-label="Data path"
+          className="rounded-xl border border-fd-border bg-fd-muted/20 p-4"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Cable aria-hidden="true" className="size-4 text-fd-primary" />
+              <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-fd-primary">
+                Data path
+              </p>
+            </div>
+            <span className="text-xs text-fd-muted-foreground">
+              Snapshot + CDC runtime
+            </span>
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_1.25rem_minmax(0,1.15fr)_1.25rem_minmax(0,1fr)] sm:items-stretch">
+            <div className="min-w-0 rounded-xl border border-fd-border bg-fd-background p-3.5">
+              <div className="flex items-center gap-2">
+                <Database aria-hidden="true" className="size-4 shrink-0 text-fd-muted-foreground" />
+                <p className="m-0 text-sm font-semibold text-fd-foreground">Database sources</p>
+              </div>
+              <p className="mb-0 mt-1.5 text-xs leading-5 text-fd-muted-foreground">
+                MySQL, PostgreSQL, Oracle, SQL Server, and IBM Db2.
+              </p>
+            </div>
+
+            <span aria-hidden="true" className="flex items-center justify-center py-0.5 text-fd-primary sm:py-0">
+              <ArrowRight className="size-4 rotate-90 sm:rotate-0" />
+            </span>
+
+            <div className="min-w-0 rounded-xl border border-fd-primary/30 bg-fd-primary/[0.07] p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-2">
+                  <Server aria-hidden="true" className="size-4 shrink-0 text-fd-primary" />
+                  <p className="m-0 text-sm font-semibold text-fd-foreground">tapstate</p>
+                </div>
+                <span className="rounded-full border border-fd-primary/25 bg-fd-background/80 px-2 py-0.5 text-[0.65rem] font-medium text-fd-primary">
+                  Capture &amp; transform
+                </span>
+              </div>
+              <p className="mb-0 mt-1.5 text-xs leading-5 text-fd-muted-foreground">
+                Runs snapshots, CDC, and transforms such as <code className="text-[0.7rem]">nest</code>; persists checkpoints.
+              </p>
+            </div>
+
+            <span aria-hidden="true" className="flex items-center justify-center py-0.5 text-fd-primary sm:py-0">
+              <ArrowRight className="size-4 rotate-90 sm:rotate-0" />
+            </span>
+
+            <div className="min-w-0 rounded-xl border border-fd-border bg-fd-background p-3.5">
+              <div className="flex items-center gap-2">
+                <Layers3 aria-hidden="true" className="size-4 shrink-0 text-fd-muted-foreground" />
+                <p className="m-0 text-sm font-semibold text-fd-foreground">MongoDB / Atlas</p>
+              </div>
+              <p className="mb-0 mt-1.5 text-xs leading-5 text-fd-muted-foreground">
+                Materializes live views and serves current operational state.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 rounded-lg border border-dashed border-fd-border bg-fd-background/80 px-3.5 py-2.5">
+            <p className="m-0 text-xs font-semibold text-fd-foreground">Three-layer storage</p>
+            <p className="mb-0 mt-1 text-xs leading-5 text-fd-muted-foreground">
+              {storageLayers.join(' · ')}
+            </p>
+          </div>
+        </section>
+      </div>
     </figure>
   );
 }
 
 /** Responsive, semantic representation of the target tapstate architecture. */
 export function TapStateArchitecture() {
+  const controlStages = [
+    {
+      title: 'Author',
+      description: 'Define connections and pipelines.',
+      icon: Braces,
+    },
+    {
+      title: 'Validate',
+      description: 'Check schemas, fields, and references.',
+      icon: CircleCheck,
+    },
+    {
+      title: 'Operate',
+      description: 'Apply, monitor, and control lifecycle.',
+      icon: Activity,
+    },
+  ];
+
+  const engineStages = [
+    {
+      step: '01',
+      title: 'Capture',
+      description: 'Load initial data and follow committed changes.',
+      icon: RadioTower,
+    },
+    {
+      step: '02',
+      title: 'Transform',
+      description: 'Filter, map, script, union, and nest related records.',
+      icon: GitBranch,
+    },
+    {
+      step: '03',
+      title: 'Serve',
+      description: 'Materialize views, sync targets, or expose query and push outputs.',
+      icon: Layers3,
+    },
+  ];
+
+  const sourceKinds = ['Databases', 'Brokers', 'Files', 'SaaS APIs'];
+  const consumerKinds = ['Applications', 'APIs', 'Automation', 'AI agents'];
+  const recoveryItems = [
+    'Configuration & versions',
+    'Checkpoints & change logs',
+    'Schema & retry state',
+    'Audit history',
+  ];
+
   return (
     <figure className="not-prose my-8 overflow-hidden rounded-2xl border border-fd-border bg-fd-card shadow-sm shadow-black/[0.03] dark:shadow-none">
       <figcaption className="border-b border-fd-border px-5 py-4">
         <p className="m-0 text-sm font-semibold text-fd-foreground">Target logical architecture</p>
-        <p className="mb-0 mt-1 text-xs leading-5 text-fd-muted-foreground">Design direction, not the current preview implementation boundary.</p>
+        <p className="mb-0 mt-1 text-xs leading-5 text-fd-muted-foreground">
+          Control plane, Capture–Transform–Serve engine, and durable recovery boundary.
+        </p>
       </figcaption>
 
       <div className="p-4 sm:p-5">
-        <div className="rounded-xl border border-fd-primary/20 bg-fd-primary/[0.055] p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <Braces aria-hidden="true" className="size-4 text-fd-primary" />
-            <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-fd-primary">Control plane</p>
+        <section
+          aria-label="Control plane"
+          className="rounded-xl border border-fd-border bg-fd-muted/20 p-4"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck aria-hidden="true" className="size-4 text-fd-primary" />
+              <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-fd-primary">
+                Control plane
+              </p>
+            </div>
+            <span className="text-xs text-fd-muted-foreground">
+              Shared by humans and AI agents
+            </span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <ArchitectureNode title="Author" description="Define connections and pipelines." icon={Braces} />
-            <ArchitectureNode title="Validate" description="Check resources, references, and connector fields." icon={CircleCheck} />
-            <ArchitectureNode title="Operate" description="Apply, observe, and control lifecycle." icon={Bot} />
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_1.25rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)] sm:items-stretch">
+            {controlStages.map(({ title, description, icon: Icon }, index) => (
+              <div key={title} className="contents">
+                <div className="min-w-0 rounded-xl border border-fd-border bg-fd-background p-3.5">
+                  <div className="flex items-center gap-2">
+                    <Icon aria-hidden="true" className="size-4 shrink-0 text-fd-primary" />
+                    <p className="m-0 text-sm font-semibold text-fd-foreground">{title}</p>
+                  </div>
+                  <p className="mb-0 mt-1.5 text-xs leading-5 text-fd-muted-foreground">
+                    {description}
+                  </p>
+                </div>
+                {index < controlStages.length - 1 ? (
+                  <span aria-hidden="true" className="flex items-center justify-center py-0.5 text-fd-muted-foreground sm:py-0">
+                    <ArrowRight className="size-4 rotate-90 sm:rotate-0" />
+                  </span>
+                ) : null}
+              </div>
+            ))}
           </div>
+        </section>
+
+        <div className="flex justify-center py-2.5" aria-hidden="true">
+          <span className="inline-flex flex-col items-center gap-1 text-[0.7rem] font-medium text-fd-muted-foreground">
+            <span className="rounded-full border border-fd-border bg-fd-background px-2.5 py-0.5">
+              deploy, govern &amp; observe
+            </span>
+            <ArrowRight className="size-4 rotate-90 text-fd-primary" />
+          </span>
         </div>
 
-        <div className="flex justify-center py-3" aria-hidden="true"><span className="h-6 w-px bg-fd-border" /></div>
-
-        <div className="rounded-xl border border-fd-border bg-fd-muted/20 p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <Cable aria-hidden="true" className="size-4 text-fd-primary" />
-            <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-fd-primary">Data plane</p>
+        <section
+          aria-label="Data plane"
+          className="rounded-xl border border-fd-border bg-fd-muted/20 p-4"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Cable aria-hidden="true" className="size-4 text-fd-primary" />
+              <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-fd-primary">
+                Data plane
+              </p>
+            </div>
+            <span className="text-xs text-fd-muted-foreground">
+              End-to-end operational flow
+            </span>
           </div>
-          <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            <ArchitectureNode title="Sources" description="Databases, brokers, files, and APIs." icon={Database} />
-            <ArchitectureNode title="Capture" description="Initial data and later changes." icon={RadioTower} accent />
-            <ArchitectureNode title="Transform" description="Filter, map, script, union, and assemble related records with nest." icon={GitBranch} accent />
-            <ArchitectureNode title="Materialize" description="Maintain destination-ready current state." icon={Layers3} accent />
-            <ArchitectureNode title="Deliver" description="Write targets or publish streams." icon={Cable} accent />
-            <ArchitectureNode title="Consumers" description="Applications, APIs, and agents." icon={Bot} />
-          </div>
-        </div>
 
-        <div className="mt-3 rounded-xl border border-dashed border-fd-border bg-fd-background/60 px-4 py-3">
-          <p className="m-0 text-xs font-semibold text-fd-foreground">Durable recovery state</p>
-          <p className="mb-0 mt-1 text-xs leading-5 text-fd-muted-foreground">Resource versions · checkpoints · schema and mapping state · retries · operational history</p>
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-fd-border bg-fd-background px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Database aria-hidden="true" className="size-4 shrink-0 text-fd-muted-foreground" />
+              <p className="m-0 text-sm font-semibold text-fd-foreground">Sources</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {sourceKinds.map((kind) => (
+                <span
+                  key={kind}
+                  className="rounded-md border border-fd-border bg-fd-muted/40 px-2 py-0.5 text-xs text-fd-muted-foreground"
+                >
+                  {kind}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-center py-2" aria-hidden="true">
+            <ArrowRight className="size-4 rotate-90 text-fd-primary" />
+          </div>
+
+          <div className="rounded-xl border border-fd-primary/30 bg-fd-primary/[0.06] p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="flex size-6 items-center justify-center rounded-md border border-fd-primary/25 bg-fd-background text-fd-primary">
+                  <Server aria-hidden="true" className="size-3.5" />
+                </span>
+                <p className="m-0 text-sm font-semibold text-fd-foreground">tapstate engine</p>
+              </div>
+              <span className="rounded-full border border-fd-primary/25 bg-fd-background/80 px-2.5 py-0.5 text-[0.7rem] font-medium text-fd-primary">
+                Capture–Transform–Serve
+              </span>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_1.25rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)] sm:items-stretch">
+              {engineStages.map(({ step, title, description, icon: Icon }, index) => (
+                <div key={title} className="contents">
+                  <div className="min-w-0 rounded-xl border border-fd-primary/25 bg-fd-background p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Icon aria-hidden="true" className="size-4 shrink-0 text-fd-primary" />
+                        <p className="m-0 text-sm font-semibold text-fd-foreground">{title}</p>
+                      </div>
+                      <span className="text-[0.65rem] font-semibold tracking-wider text-fd-primary">
+                        {step}
+                      </span>
+                    </div>
+                    <p className="mb-0 mt-1.5 text-xs leading-5 text-fd-muted-foreground">
+                      {description}
+                    </p>
+                  </div>
+                  {index < engineStages.length - 1 ? (
+                    <span aria-hidden="true" className="flex items-center justify-center py-0.5 text-fd-primary sm:py-0">
+                      <ArrowRight className="size-4 rotate-90 sm:rotate-0" />
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3 rounded-lg border border-dashed border-fd-primary/25 bg-fd-background/80 px-3.5 py-2.5">
+              <p className="m-0 text-xs font-semibold text-fd-foreground">
+                Durable state &amp; recovery
+              </p>
+              <p className="mb-0 mt-1 text-xs leading-5 text-fd-muted-foreground">
+                {recoveryItems.join(' · ')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex justify-center py-2" aria-hidden="true">
+            <ArrowRight className="size-4 rotate-90 text-fd-primary" />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-fd-border bg-fd-background px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Bot aria-hidden="true" className="size-4 shrink-0 text-fd-muted-foreground" />
+              <p className="m-0 text-sm font-semibold text-fd-foreground">Consumers</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {consumerKinds.map((kind) => (
+                <span
+                  key={kind}
+                  className="rounded-md border border-fd-border bg-fd-muted/40 px-2 py-0.5 text-xs text-fd-muted-foreground"
+                >
+                  {kind}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
       </div>
     </figure>
   );
@@ -583,15 +826,6 @@ function WorkflowArrow({ label }: { label?: string }) {
   );
 }
 
-function WorkflowVerticalArrow({ label }: { label: string }) {
-  return (
-    <span className="flex shrink-0 flex-col items-center justify-center gap-1 py-1 text-[0.65rem] font-medium text-fd-muted-foreground">
-      <span>{label}</span>
-      <ArrowRight aria-hidden="true" className="size-4 rotate-90" />
-    </span>
-  );
-}
-
 function QuickstartFlowArrow({ label, delays = [0] }: { label: string; delays?: number[] }) {
   return (
     <span className="flex shrink-0 flex-col items-center justify-center gap-1 py-1 text-center text-[0.65rem] font-medium text-fd-muted-foreground lg:px-1">
@@ -721,7 +955,7 @@ export function CliServerWorkflow() {
         <p className="m-0 text-sm font-semibold text-fd-foreground">CLI and server responsibilities</p>
         <p className="mb-0 mt-1 text-xs leading-5 text-fd-muted-foreground">Author locally; connect to a server only when an operation needs the control plane or runtime.</p>
       </figcaption>
-      <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-2">
+      <div className="grid gap-4 p-4 sm:p-5">
         <section className="rounded-xl border border-fd-border bg-fd-muted/20 p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h3 className="m-0 text-sm font-semibold text-fd-foreground">Offline authoring</h3>

@@ -7,137 +7,106 @@ ai:
   aliases: [Cloud Cluster, outbound IP, network allowlist, Cluster workspace]
 ---
 
-Manage an existing Cloud Cluster from two places: the organization console
-shows its resource status, region, plan, runtime version, and outbound IP;
-the Cluster workspace provides storage health and runtime settings.
-For servers you operate yourself, use [Configure a cluster](/docs/guides/cluster).
+Manage a Cloud Cluster from two places: the **organization console** shows its
+status, region, plan, runtime version, and outbound IP, and the **Cluster
+workspace** shows storage health and runtime settings. For self-hosted servers,
+see [Configure a cluster](/docs/guides/cluster).
 
-Creating your first Cluster? Follow [Create a Cluster](/docs/quickstart#1-create-a-cluster)
-and finish [Atlas storage setup](/docs/quickstart#2-connect-storage) first.
+Creating your first Cluster? Start with [Create a Cluster](/docs/quickstart#1-create-a-cluster)
+and [Connect storage](/docs/quickstart#2-connect-storage).
 
 ## Open a Cluster
 
 1. In the organization console, check the selected organization and open
    **Clusters**.
-2. Find the Cluster by name. Review its **Status**, **Region**, and **Plan**.
-3. Select the Cluster when its status is **Ready**.
+2. Locate your Cluster and check its **Status**, **Region**, and **Plan**.
+3. Select the Cluster once its status is **Ready**.
 
 [![Cluster list with resource status, runtime version, region, and outbound IP](/images/cloud/clusters.png)](/images/cloud/clusters.png)
 
-A **Degraded** Cluster can also be opened, but inspect its reported problem
-before starting new work. Access to the workspace does not establish that the
-Cluster is healthy.
+If a Cluster shows **Degraded**, open it to review the reported issue before
+starting new pipelines. If a Cluster is still provisioning after checkout, check
+[Payment completed, but my Cluster is not ready](/docs/manage/billing#payment-completed-but-the-cluster-is-not-ready)
+and reuse that setup flow instead of creating a second subscription.
 
-If you have no Clusters yet, [create a Cluster](/docs/quickstart#1-create-a-cluster) first.
-A subscription can exist while resources are still being provisioned. If the
-Cluster is not ready, check both its resource status and
-[Billing](/docs/manage/billing#payment-completed-but-the-cluster-is-not-ready)
-before starting another setup attempt. Use the existing subscription's setup
-flow when resolving a provisioning problem; creating another subscription is a
-separate purchase.
-
-Use **Runtime version** when reporting a problem or checking release-specific
-behavior. The version shown for one Cluster does not establish the version of
-other Clusters or a self-hosted installation.
+Include the Cluster's **Runtime version** whenever you contact support.
 
 ## Open Cluster settings
 
 Inside the Cluster workspace, open the account menu at the bottom of the
-sidebar and select **Settings**. This is separate from **Settings** in the
-organization console.
+sidebar and select **Settings** (separate from organization **Settings**).
 
 [![Cluster State store settings with separate storage verification states](/images/cloud/cluster-settings.png)](/images/cloud/cluster-settings.png)
 
-- **State store** shows configuration, durable cache, and application-data
-  health, the default destination, and the storage recovery entry point.
-- **About** provides information about the running application.
-- **Alert configuration** opens detection rules and notification settings.
+- **State store:** View health checks for Configuration, Durable cache, and
+  Application data, inspect the default destination, or start storage recovery.
+- **About:** View running application and version details.
+- **Alert configuration:** Manage detection rules and maintenance silences.
 
-Inspect the verification result for the affected layer. **Storage admitted**
-does not replace a fresh destination check; **Check expired** requires a new
-check before relying on that connection. For a failed connection, restore access to the original database before
-considering [storage recovery](/docs/manage/storage-recovery).
+If a storage layer reports a connection error, restore access to the original
+database first before considering [storage recovery](/docs/manage/storage-recovery).
 
 ## Check the default destination
 
-After the Cluster becomes ready, it tests the default Application data
-connection in the background. A failed destination check does not block
-sign-in, and a ready Cluster does not prove that this destination is usable.
+After a Cluster becomes ready, tapstate checks the default Application data
+connection in the background so sign-in is not blocked. Open **Settings** >
+**State store** and check **Atlas state store** before starting pipelines:
 
-In **Settings**, inspect **Atlas state store** under Application data:
-
-| Result | What to do |
+| Status | What to do |
 |---|---|
-| **Checking…** | Wait for the current check, then refresh or reopen Settings to read its result. |
-| **Last check passed** | Continue with the pipeline and verify its output records. |
-| **Last check failed** | Read the error and fix the database permissions, network access, or service availability. |
-| **Not verified** or **Check expired** | Request another check when it is available; neither state confirms a working connection. |
+| **Checking…** | Wait for the check to finish, then refresh or reopen Settings. |
+| **Last check passed** | Ready to run pipelines and inspect output documents. |
+| **Last check failed** | Review the error and fix Atlas credentials, IP allowlist, or database availability. |
+| **Not verified** or **Check expired** | Select **Refresh status** to run a fresh check. |
 
-**Refresh status** requests a connection test when your account and the current
-state allow one. While a check is running, it reads the current status without
-starting another. If a retry is refused as busy, wait for the existing check
-to release its resources. Keep the error if the condition persists.
-
-The default connection is read-only in Settings. If its saved URI or database
-name is wrong, contact [support](/docs/manage/billing#get-help). Repeating
-initialization does not edit the saved connection.
+**Refresh status** triggers a new check when none is already running (if a check
+is in progress, wait for it to finish). The saved default connection is
+read-only in Settings; if its URI or database name is wrong, contact
+[support](/docs/manage/billing#get-help) instead of rerunning initialization.
 
 ## Prepare network access
 
-In **Clusters**, find **Outbound IP** and select **Copy outbound IP**. Add this
-address to the allowlists for the source database and the Atlas database the
-Cluster will use. Check firewall or security-group rules as well as the database
-service's own network controls.
+In **Clusters**, select **Copy outbound IP** and add that IP to the allowlist
+for both your source databases and MongoDB Atlas (along with any firewall or
+security-group rules).
 
-If the outbound address is unavailable, check provisioning status and try
-again before adding an allowlist entry. Check the current address when
-diagnosing a connection failure; do not reuse an address saved from a different
-Cluster. For integrations, see the
+If the outbound IP is not visible yet, wait for provisioning to finish and
+refresh. Always copy the address from the target Cluster rather than reusing an
+IP from another Cluster. For API access, see
 [Cloud cluster network context](/docs/reference/rest-api#cloud-cluster-network-context).
-The address's lifecycle status is separate from database reachability.
 
 ### Stabilize a dynamic address
 
-An address marked **Dynamic** can change when the instance is replaced. To
-prepare a stable allowlist entry:
+An IP marked **Dynamic** can change if the underlying instance is replaced. To
+assign a static outbound IP:
 
-1. In **Clusters**, find the intended Cluster and select **Make IP stable**
-   when that action is available.
-2. Review the change, then select **Confirm update**. The public IP and Cluster
-   DNS will change; plan to update any existing database allowlists.
-3. Wait for the address status to become **Stable**, then use **Copy outbound IP**
-   again. Add the new address to the source and Atlas allowlists.
-4. Test the database connections from the Cluster before relying on them.
+1. In **Clusters**, select **Make IP stable** for the Cluster (when available).
+2. Review the prompt and select **Confirm update**.
+3. Wait until the status changes to **Stable**, then select **Copy outbound IP**
+   and add the new IP to your database and Atlas allowlists.
+4. Run **Test connection** on your sources to confirm connectivity.
 
-While the address is being attached or stabilized, wait for the update to
-finish. If it fails, check the displayed error before retrying. A stable
-address does not bypass a database firewall or grant database permissions.
+<Aside type="caution" title="IP and DNS change on stabilization">
+  Making an IP stable changes the Cluster's public IP and DNS address. Plan to
+  update every source and Atlas allowlist right after the change completes.
+</Aside>
 
-An address such as `localhost` refers to the machine making the connection.
-A database on your laptop is not automatically reachable from a Cloud Cluster.
-Use a database endpoint reachable from the Cluster, with the network and
-security settings required by its connector.
+Use endpoints reachable from the Cloud Cluster rather than local addresses such
+as `localhost`. Keep TLS certificate verification enabled, and follow each
+[connector guide](/docs/connectors) for database credentials and CDC
+prerequisites.
 
-Network access alone does not grant database permissions. Follow the relevant
-[connector preparation guide](/docs/connectors) for credentials, privileges,
-and CDC prerequisites. Do not disable certificate verification to work around
-a connection failure.
-
-For TLS or SSH setup in a source form, follow
-[TLS and SSH connections](/docs/guides/manage-data-sources#tls-and-ssh-connections).
-Review the [Preview network limits](/docs/limits#region-and-network-access)
-when choosing a database endpoint.
-
+For TLS certificates or SSH tunnels in the connection form, see
+[TLS and SSH connections](/docs/guides/manage-data-sources#tls-and-ssh-connections)
+and [Preview network limits](/docs/limits#region-and-network-access).
 
 ## Other management tasks
 
-- [Alert policies and events](/docs/manage/alerts): investigate faults and configure notifications.
-- [Pricing and billing](/docs/manage/billing): review subscriptions and cancellation. Stopping a pipeline does not cancel a subscription.
-- [Manage pipelines](/docs/guides/manage-pipelines): start, stop, edit, or delete a pipeline.
+- [Alerts and notifications](/docs/manage/alerts): inspect faults, configure rules, and manage email policies.
+- [Pricing and billing](/docs/manage/billing): review plans, renewals, and cancellation.
+- [Manage pipelines](/docs/guides/manage-pipelines): start, stop, edit, or delete pipelines.
+- [Recover runtime storage](/docs/manage/storage-recovery): rebuild storage if Durable cache is lost.
 
-For lost durable cache, follow [Recover runtime storage](/docs/manage/storage-recovery).
-This is separate from restoring connectivity to an existing database.
-
-For initial storage setup, see [Connect storage](/docs/quickstart#2-connect-storage);
-for an interrupted setup or occupied Cache database, see
+For initial Atlas setup, see [Connect storage](/docs/quickstart#2-connect-storage);
+for an interrupted setup or occupied cache database, see
 [Cloud troubleshooting](/docs/guides/troubleshooting#start-with-the-cloud-workflow).

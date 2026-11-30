@@ -1,6 +1,6 @@
 ---
 title: Alerts and notifications
-description: Inspect Cluster alerts, configure rules and maintenance silences, and manage organization email alert policies
+description: Inspect Cluster alerts, configure rules and maintenance silences, and manage notification delivery
 ai:
   kind: guide
   id: alerts-and-notifications
@@ -8,9 +8,11 @@ ai:
   aliases: [alert center, alert rules, notification delivery, silence, webhook, email alerts]
 ---
 
-Use the Cluster workspace to inspect active faults, adjust detection rules, and
-pause notifications during maintenance. Use the organization console to
-configure email alert policies and check recipient delivery history.
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+
+Use **Alerts** in the web application to inspect active faults, adjust detection
+rules, and pause notifications during maintenance. External notification routing
+is configured per deployment model below.
 
 ## Inspect an alert
 
@@ -125,10 +127,9 @@ about a missing or failed delivery.
 
 ## Configure self-hosted notifications
 
-Self-hosted v0.8 administrators can configure Email (SMTP) and HTTPS Webhook
+Self-hosted administrators can configure Email (SMTP) and HTTPS Webhook
 receivers locally. A receiver defines where to send a message; a subscription
-route selects which alerts to send and when. These routes are unrelated to Cloud
-billing.
+route selects which alerts to send and when.
 
 ### Add and test a receiver
 
@@ -168,7 +169,8 @@ visible; disabling a route or adding inhibition does not disable detection.
 
 ## Interpret delivery results
 
-On Cloud:
+<Tabs items={["Cloud", "Self-hosted"]} groupId="deployment" persist label="Deployment">
+<Tab value="Cloud">
 
 | Result | Meaning and next step |
 |---|---|
@@ -178,29 +180,29 @@ On Cloud:
 | **Failed** or **Dead** | Delivery failed or exhausted retries. Inspect the reported cause and retain the Cloud event ID for support. |
 
 If a Cloud event has no entry in **Delivery history**, check the organization
-policy's event types, minimum severity, cooldown, and quiet hours. Events
-filtered out or suppressed by these settings do not create email delivery
-records. Also check active Cluster silence windows under **Silence & inhibition**
-when a notification is missing. Local receiver tests and manual retries are
-not available in Cloud.
+policy's event types, minimum severity, cooldown, and quiet hours, as well as
+active Cluster silence windows under **Silence & inhibition**. Local receiver
+tests and manual retries are not available in Cloud.
 
-On self-hosted v0.8 deployments:
+</Tab>
+<Tab value="Self-hosted">
 
 | Result | Meaning and next step |
 |---|---|
-| **Queued** or **In flight** | A result is still pending. Check the original delivery. |
-| **Provider accepted** | The provider accepted the send. Verify receipt separately when needed. |
-| **Waiting to retry** | Another automatic attempt is scheduled within the existing policy. |
+| **Queued** or **In flight** | Delivery is still pending. Check the original delivery record. |
+| **Provider accepted** | The SMTP server or webhook endpoint accepted the send. Verify receipt on the receiving service when needed. |
+| **Waiting to retry** | Another automatic retry is scheduled under the receiver policy. |
 | **Unknown result** | Acceptance could not be confirmed. Check the receiver before retrying. |
-| **Attempts exhausted**, **Expired**, or **Non-retryable result** | Inspect the error and fix its cause before considering another attempt. |
+| **Attempts exhausted**, **Expired**, or **Non-retryable result** | Inspect the error and fix its cause before triggering another attempt. |
 | **Paused** or **Cancelled** | Check notification eligibility, permissions, and configuration. |
 
-On self-hosted deployments, **Authorize another bounded cycle** is available
-only for eligible deliveries. Review the duplicate-message risk before
-confirming. A retry keeps the original target, content, and deadline; changing
-a receiver does not rewrite an old delivery.
+**Authorize another bounded cycle** is available only for eligible deliveries.
+Review the duplicate-message risk before confirming; retries keep the original
+target, content, and deadline.
 
-If an expected self-hosted notification is missing, check the alert itself, the
-saved route and receiver, any silence or inhibition, and the delivery result in
-that order. For Cluster-level automation, see the
-[alert API](/docs/reference/rest-api#alerts-and-notifications).
+If an expected notification is missing, check the alert, the saved route and
+receiver, any silence or inhibition, and the delivery result in that order. For
+automation, see the [alert API](/docs/reference/rest-api#alerts-and-notifications).
+
+</Tab>
+</Tabs>

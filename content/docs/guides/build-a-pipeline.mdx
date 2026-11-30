@@ -1,6 +1,6 @@
 ---
 title: Build a pipeline
-description: Replicate tables, assemble multi-table documents, or transform records into MongoDB Atlas in tapstate Cloud
+description: Replicate tables, assemble multi-table documents, or transform records into MongoDB or MongoDB Atlas in the web application
 ai:
   kind: guide
   id: build-a-pipeline
@@ -10,42 +10,44 @@ ai:
 ---
 
 import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 
-Build your own pipeline in tapstate Cloud to deliver operational data into
-MongoDB Atlas. Using the guided **Pipeline builder**, you can run direct 1:1
-table replication, assemble related tables into nested documents, apply inline
-row transformations, or combine these steps in a single pipeline.
+Use **Pipeline builder** in the web application to run 1:1 table replication,
+assemble related tables into nested documents, apply inline row transforms, or
+combine these steps in one pipeline. For multi-branch graphs or stream-to-stream
+joins, switch to [Build with DAG Designer](#build-with-dag-designer).
 
-For multi-branch graphs or stream-to-stream joins, switch to
-[Build with DAG Designer](#build-with-dag-designer) when creating a pipeline.
 Unlike the [Quickstart](/docs/quickstart), which uses supplied sample databases
 and a locked Order 360 preset, this guide runs against tables you control so you
-can configure every stage and test live inserts, updates, and deletes.
-Self-hosted v0.8 servers bundle this same web builder (using local sign-in and
-your configured target such as `views`, without Cloud-only **Tapstate AI**); for
-`.tap.yml` authoring and self-hosted differences, see
-[Self-hosting](/docs/self-hosted#web-interface-in-self-hosted-deployments).
+can configure every stage and verify live inserts, updates, and deletes.
 
 ## Before you begin
 
-- **Cloud:** Open your Cluster and complete [storage setup](/docs/quickstart#2-connect-storage).
-- **Self-hosted v0.8:** Sign in to your [initialized server](/docs/guides/bootstrap-and-auth#initialize-storage).
-  Use its configured target connection, such as `views`, wherever this guide
-  uses the Cloud Atlas destination. You do not need to create a Cloud account
-  or repeat Cloud storage setup.
-- Prepare each source database using its [connector guide](/docs/connectors):
-  allow the [Cluster's outbound IP](/docs/manage/clusters#prepare-network-access)
-  (or your self-hosted server's outbound address),
-  grant reader privileges, and enable CDC logging (`binlog_row_image=FULL` on
-  MySQL, or `logPluginName: pgoutput` and `REPLICA IDENTITY FULL` on PostgreSQL
-  child tables that can be updated or deleted).
-- Use unused target collection names when testing so existing target data is not
-  affected.
+<Tabs items={["Cloud", "Self-hosted"]} groupId="deployment" persist label="Deployment">
+<Tab value="Cloud">
 
-Use any prepared table in your own schema for direct replication or transforms.
-If you do not have test tables ready—or want to practice multi-table document
-assembly and parent/child CDC updates—expand the example below and run the SQL
-once in a MySQL database prepared for CDC.
+- Open your Cluster and complete [storage setup](/docs/quickstart#2-connect-storage) so the default **Atlas state store** (`atlas-store`) is ready.
+- Allow your [Cluster's outbound IP](/docs/manage/clusters#prepare-network-access) through each source database firewall.
+
+</Tab>
+<Tab value="Self-hosted">
+
+- Sign in to your [initialized server](/docs/guides/bootstrap-and-auth#initialize-storage) and use its default `views` target wherever this guide shows `atlas-store`.
+- Allow your server host to reach each source database. Note that built-in **Tapstate AI** is Cloud-only; for local `.tap.yml` or AI-agent authoring, see [Self-hosting](/docs/self-hosted#web-interface-in-self-hosted-deployments) and [MCP integration](/docs/reference/mcp).
+
+</Tab>
+</Tabs>
+
+Prepare each source database using its [connector guide](/docs/connectors):
+grant reader privileges and enable CDC logging (`binlog_row_image=FULL` on
+MySQL, or `logPluginName: pgoutput` and `REPLICA IDENTITY FULL` on PostgreSQL
+child tables that can be updated or deleted). Use unused target collection
+names when testing so existing data is not affected.
+
+You can use any prepared table in your own schema. If you do not have test
+tables ready, or want to practice multi-table document assembly and
+parent/child CDC updates, expand the example below and run the SQL once in a
+MySQL database prepared for CDC.
 
 <Accordions>
 <Accordion id="example-mysql-tables" title="Optional: Create two MySQL test tables (cloud_orders and cloud_order_items)">
@@ -108,9 +110,9 @@ For later edits, credential updates, or connection re-tests, see
 
 In **Pipelines**, select **Create pipeline** to open the creation dialog:
 
-- Choose **Pipeline builder** for the guided source-to-Atlas flow walked through
-  below (or choose **Build with DAG Designer** for a freeform drag-and-drop
-  graph—see [Build with DAG Designer](#build-with-dag-designer)).
+- Choose **Pipeline builder** for the guided linear flow walked through below,
+  or choose **Build with DAG Designer** for a freeform drag-and-drop graph (see
+  [Build with DAG Designer](#build-with-dag-designer)).
 - Under **Name your pipeline**, enter a stable ID using letters, numbers,
   hyphens, or underscores (for example, `cloud_order_pipeline`); the ID cannot
   be changed later. Optionally add a **Description** and select **Create**.
@@ -118,22 +120,22 @@ In **Pipelines**, select **Create pipeline** to open the creation dialog:
 [![Create a pipeline dialog showing Pipeline builder and Build with DAG Designer modes](/images/cloud/create-pipeline-modes.png)](/images/cloud/create-pipeline-modes.png)
 
 Inside **Pipeline builder**, you can configure the cards manually or ask
-**Tapstate AI** to draft or refine the pipeline using **Describe the pipeline
-you want to build**, the `✨` assistant icons, or the right-hand **Tapstate AI**
-tab (see [Build with AI](#build-with-ai)).
+**Tapstate AI** (Cloud) to draft or refine the pipeline using **Describe the
+pipeline you want to build**, the `✨` assistant icons, or the right-hand
+**Tapstate AI** tab (see [Build with AI](#build-with-ai)).
 
 [![Pipeline builder workspace showing Input Table, Add Related Table, Transform, MongoDB Atlas destination, and Tapstate AI panel](/images/cloud/pipeline-builder-canvas.png)](/images/cloud/pipeline-builder-canvas.png)
 
-Configure the four stages in order—or skip stages 2 and 3 for direct 1:1 table
+Configure the four stages in order, or skip stages 2 and 3 for direct 1:1 table
 replication:
 
 1. **Select Input Table (required).** Under **Or choose a source and table
    manually**, select **Choose a source** and **Table** (for example,
    `cloud_orders`), confirm its discovered primary key (`id`), and select
-   **Confirm Input Table**. Each source row becomes one output document in
-   MongoDB Atlas. For direct 1:1 table sync without nesting or row transforms,
-   continue straight to step 4.
-2. **Add Related Table (optional — document assembly).** Select **+ Add Related
+   **Confirm Input Table**. Each source row becomes one output document. For
+   direct 1:1 table sync without nesting or row transforms, continue straight
+   to step 4.
+2. **Add Related Table (optional, document assembly).** Select **+ Add Related
    Table** below the input card, choose a **Relationship Semantic**, pick the
    **Child Data Source** and **Child Table** (from the same source or another
    connected database), enter the **Join Condition** (such as `order_id = id`)
@@ -145,14 +147,14 @@ replication:
    | **Array `[]`** | `1:N` | Embeds matching child rows as a JSON array (`[]` when empty); requires a child primary key | Embed `cloud_order_items` where `order_id = cloud_orders.id` into `items` |
    | **Flatten** | `1:1` or `1:0..1` | Merges related fields directly onto the root document | Promote customer fields onto the order root |
 
-   Child rows must carry the parent's key (`order_id = id`), and Cloud requires
-   immutable primary and relationship keys. For stream-to-stream joins between
-   independent sources, use **Join** in
+   Child rows must carry the parent's key (`order_id = id`), and primary and
+   relationship keys must remain immutable in the builder. For stream-to-stream
+   joins between independent sources, use **Join** in
    [Build with DAG Designer](#build-with-dag-designer) or YAML.
-3. **Add transform (optional — row processing).** Under **Transform**, select
+3. **Add transform (optional, row processing).** Under **Transform**, select
    **+ Add transform** and choose **Configure step** on **Filter**, **Map**,
    **Unwind**, **JavaScript**, or **Union** to filter or reshape records inline
-   before they reach Atlas (keep primary keys and relationship columns needed
+   before delivery (keep primary keys and relationship columns needed
    downstream).
 
    [![Transform step picker in Pipeline builder showing Filter, Map, Unwind, JavaScript, and Union](/images/cloud/pipeline-builder-transforms.png)](/images/cloud/pipeline-builder-transforms.png)
@@ -198,7 +200,7 @@ or refusing a start check can leave the configuration published while the
 pipeline remains stopped. If a request loses its response, reopen the pipeline
 and check its status in **Monitoring** before retrying.
 
-To modify a running pipeline later, stop it first—see
+To modify a running pipeline later, stop it first. See
 [Manage pipelines](/docs/guides/manage-pipelines#stop-and-update-a-pipeline).
 
 ## 5. Check the result
@@ -245,15 +247,15 @@ Test live changes in a test database after the initial snapshot completes:
 - **Assembled parent/child pipelines (`cloud_orders` + `cloud_order_items`):**
   Test updates on both sides of the relationship:
 
-  1. Update a parent row and check Atlas—order `101` changes `status` to
+  1. Update a parent row and check the target. Order `101` changes `status` to
      `"shipped"` while keeping both items:
 
      ```sql
      UPDATE cloud_orders SET status = 'shipped' WHERE id = 101;
      ```
 
-  2. Update a child row and check Atlas—item `1001` inside order `101` shows
-     `quantity: 3`, leaving item `1002` and order `102` untouched:
+  2. Update a child row and check the target. Item `1001` inside order `101`
+     shows `quantity: 3`, leaving item `1002` and order `102` untouched:
 
      ```sql
      UPDATE cloud_order_items SET quantity = 3 WHERE id = 1001;
@@ -264,9 +266,9 @@ Test live changes in a test database after the initial snapshot completes:
      [Plan nest capacity and delivery behavior](/docs/guides/nest-throughput).
 
 When you finish testing, stop the pipeline in **Pipelines** (`Stop` > **Stop and
-keep state**). Stopping a pipeline does not cancel your Cloud subscription—see
-[Pricing and billing](/docs/manage/billing#cancel-a-subscription) if you also want
-to end the Cluster subscription.
+keep state**). On Cloud, stopping a pipeline does not cancel your subscription;
+see [Pricing and billing](/docs/manage/billing#cancel-a-subscription) if you
+also want to end the Cluster subscription.
 
 ## Build modes and reference
 
@@ -280,7 +282,7 @@ review before anything changes.
 
 <Aside type="note" title="Data boundary and draft state">
   Prompts, the current draft, and included table schemas are sent to your
-  configured AI provider—use an approved provider and never paste passwords,
+  configured AI provider. Use an approved provider and never paste passwords,
   connection strings, or customer data (see
   [AI provider data](/docs/manage/data-responsibilities#ai-provider-data)).
   Active pipelines open read-only in **Monitoring**; stop a running pipeline
@@ -313,9 +315,9 @@ review before anything changes.
 ### Build with DAG Designer
 
 Choose **Build with DAG Designer** in **Create a pipeline** when you need a
-freeform graph beyond the linear **Pipeline builder** flow—such as stream-to-stream
-**Join**, branching outputs, multi-step transform chains, or mapping multiple
-tables to Atlas in one canvas.
+freeform graph beyond the linear **Pipeline builder** flow, such as
+stream-to-stream **Join**, branching outputs, multi-step transform chains, or
+mapping multiple tables in one canvas.
 
 [![DAG Designer freeform canvas showing source nodes, Transform node picker, and destination Settings drawer](/images/cloud/dag-designer.png)](/images/cloud/dag-designer.png)
 
@@ -370,12 +372,12 @@ When configuring an **Unwind** step, open advanced options and check
 status (**No change needed**, **Automatic**, or **Action required**) alongside **Logical operator result** and
 **Target write result**. Resolve any field collision, incompatible unique index,
 or missing target metadata permission before starting, because changing the
-identity field on a populated target does not migrate existing rows—see
+identity field on a populated target does not migrate existing rows. See
 [Unwind identity requirements](/docs/reference/transforms#target-identity-and-existing-data).
 
 ## Next steps
 
-- [Manage pipelines](/docs/guides/manage-pipelines) — find, stop, and update running pipelines.
-- [Observe a pipeline](/docs/guides/observe-a-pipeline) — interpret Monitoring metrics, sync health, and Logs.
-- [Plan nest capacity and delivery behavior](/docs/guides/nest-throughput) — size assembled documents and test update bursts.
-- [Troubleshooting](/docs/guides/troubleshooting) — diagnose save, start-check, connectivity, and CDC issues.
+- [Manage pipelines](/docs/guides/manage-pipelines): find, stop, and update running pipelines.
+- [Observe a pipeline](/docs/guides/observe-a-pipeline): interpret Monitoring metrics, sync health, and Logs.
+- [Plan nest capacity and delivery behavior](/docs/guides/nest-throughput): size assembled documents and test update bursts.
+- [Troubleshooting](/docs/guides/troubleshooting): diagnose save, start-check, connectivity, and CDC issues.

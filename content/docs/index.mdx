@@ -109,7 +109,7 @@ PostgreSQL rows and verify live CDC changes.
   <LinkCard
     icon="bell"
     title="Alerts and notifications"
-    description="Inspect Cluster alerts, configure maintenance silences, and manage email alert policies."
+    description="Inspect Cluster alerts, pause notifications during maintenance, and configure alert delivery."
     href="/docs/manage/alerts"
   />
   <LinkCard
@@ -163,8 +163,7 @@ your Cloud account. Use the [REST API](/docs/reference/rest-api) only with its
 documented deployment-specific authentication.
 
 [Create a workspace](/docs/overview/create-workspace) when you need reviewable
-`.tap.yml` files in version control, and check the [DSL fields reference](/docs/reference/dsl-fields) for schema-generated field details. Match its fields to your server's schema;
-the Cloud reference can include fields absent from older CLI versions (such as v0.7) or a server on another release.
+`.tap.yml` files in version control, and check the [DSL fields reference](/docs/reference/dsl-fields) for schema-generated field details. Always match fields to your server's schema and CLI version.
 
 ## AI-readable documentation
 
