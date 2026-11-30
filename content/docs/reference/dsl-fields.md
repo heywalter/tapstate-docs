@@ -14,14 +14,11 @@ exact field name, type, required flag, default, or accepted value. Start with
 [Resource grammar](/docs/reference/dsl-grammar) to choose a resource kind, then
 use the matching table here to complete or check its YAML.
 
-These tables describe the Cloud and v0.8 runtime resource schema. For earlier
-v0.7 self-hosted workspaces, use the schema bundled with that server and a
-matching CLI; newer fields listed here are not supported by v0.7 clients.
-
-The tables are generated from the `tapstate-v1.schema.json` used by the
-Cloud and v0.8 runtime. They describe what that YAML contract accepts;
-they do not prove that every declared field or surface is available in the
-current preview runtime. For the execution boundary, see [Resource grammar](/docs/reference/dsl-grammar#declaration-and-execution-are-different-checks).
+These tables are generated from the current `tapstate-v1.schema.json`. They
+describe what the YAML contract accepts, not which features every runtime
+executes. Match your CLI and schema version to your server release; for the
+execution boundary, see
+[Resource grammar](/docs/reference/dsl-grammar#declaration-and-execution-are-different-checks).
 
 ## Top-level resources
 

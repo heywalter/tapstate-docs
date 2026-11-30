@@ -76,10 +76,6 @@ does not evaluate them against connector records.
 
 ### Maintain a filtered result
 
-The update-retraction behavior below applies to Cloud and v0.8 servers (see
-[upgrade requirements](/docs/releases/v0.8#before-upgrading)). Do not assume
-that an older self-hosted release (`v0.7` or earlier) has the same behavior.
-
 Matching snapshot rows and inserts pass through. A matching update also passes
 through. If an update stops matching, tapstate evaluates its earlier row as
 `after`; if that row matched, it emits a delete for the earlier key. If neither
@@ -186,11 +182,6 @@ do not need to calculate with them.
 `union` explicitly merges multiple upstream streams.
 
 ## `unwind`
-
-`unwind` is available in Cloud and self-hosted runtimes; `source_id_field` and
-automatic target-identity separation require Cloud or the v0.8 server and
-matching CLI/schema (for v0.7 self-hosted workspaces, validate against the
-schema bundled with that server).
 
 Expand an array into one output row per element. Each output keeps the parent's
 fields and replaces the array with the selected element. Use an upsert target

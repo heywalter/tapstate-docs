@@ -13,6 +13,7 @@ ai:
   aliases: [sql server snapshot, sql server cdc, mssql cdc, sql server source]
 ---
 
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { ConnectorProfile, ValidationStatusGuide } from '@/components/mdx';
 import { SourceModeTab, SourceModeTabs } from '@/components/source-mode-tabs';
 
@@ -25,23 +26,25 @@ import { SourceModeTab, SourceModeTabs } from '@/components/source-mode-tabs';
   compatibility="SQL Server 2008–2022"
 />
 
-Connect SQL Server as a source for an initial full load and CDC into
-operational state or analytics targets. Complete the database preparation that matches the
-read mode you plan to use.
-
-For Cloud version and deployment scope, check [Supported connectors](/docs/connectors#supported-connectors).
-Already prepared the database? [Connect it in the Web application](#connect-to-sql-server).
+Connect SQL Server as a source for an initial full load and table CDC. Already
+prepared the database? [Connect it in the Web application](#connect-to-sql-server).
 
 ## Before you begin
 
-In Cloud, select the connector in **Data Sources**. Check
-[Supported connectors](/docs/connectors#supported-connectors) for the version and deployment
-scope, then allow the [Cluster's outbound address](/docs/manage/clusters#prepare-network-access)
-through the database's firewall. Complete the read-mode preparation below
-before selecting **Test connection**.
+<Tabs items={["Cloud", "Self-hosted"]} groupId="deployment" persist label="Deployment">
+<Tab value="Cloud">
 
-Connector registration and host-level setup in this guide apply to self-hosted
-servers.
+- Select **SQL Server** in **Data Sources** and check [Supported connectors](/docs/connectors#supported-connectors) for version scope.
+- Allow your [Cluster's outbound address](/docs/manage/clusters#prepare-network-access) through the database firewall before running **Test connection**.
+
+</Tab>
+<Tab value="Self-hosted">
+
+- Register the `sqlserver` connector on your server before applying a connection ([Register and test connectors](/docs/guides/register-connectors)).
+- Allow your tapstate server host to reach the SQL Server endpoint and port.
+
+</Tab>
+</Tabs>
 
 <span id="source" />
 

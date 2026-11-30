@@ -107,7 +107,7 @@ the current runtime and must match the identity of the stream that feeds the
 view. The current preview materializes the warm database layer; see
 [view and serve](/docs/reference/view-and-serve) for storage and key limits.
 
-In Cloud and v0.8, set `write_mode` and `on_full_load` on the inline View or reusable View
+Set `write_mode` and `on_full_load` on the inline View or reusable View
 resource, rather than on `view.use`. Defaults are `upsert` and `append`.
 Review [View write policies](/docs/reference/view-and-serve#view-write-and-full-load-policies),
 [Start checks](/docs/guides/apply-and-run#start-checks), and
@@ -157,7 +157,7 @@ does not replace the view, and a view does not make external delivery implicit.
 validation still needs runtime and connector verification.
 
 The legacy `settings.parallelism` and `settings.batch_size` fields still parse,
-but have no runtime effect in v0.7. Server-side planning reports
+but have no runtime effect. Server-side planning reports
 `dsl.setting-has-no-effect`. Use node-level `execution` instead.
 
 ### Node execution

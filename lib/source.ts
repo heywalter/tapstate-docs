@@ -309,8 +309,10 @@ Next, run the connection in a non-production environment and confirm credentials
 
 | Path | Components | Current behavior |
 |---|---|---|
-| Control | Web draft or \`.tap.yml\` workspace → tapstate control plane | Use the web application to save drafts, preview sample results, publish, start pipelines, and inspect monitoring, validation, and logs. Self-hosted servers also support CLI, REST, and MCP where exposed. |
-| Data | Database sources (MySQL, PostgreSQL, Oracle, SQL Server, Db2) → tapstate (Capture & transform) → MongoDB / Atlas state | Runs initial snapshots followed by CDC, applies transforms such as \`nest\`, maintains durable checkpoints in Durable cache, and materializes operational views in MongoDB or MongoDB Atlas. |`)
+| Control | Pipeline draft → Web application (plus CLI, REST, and MCP on self-hosted) | Connect sources, select tables, save drafts, preview sample results, publish, start pipelines, and inspect Monitoring, Logs, Views, and Validation. |
+| Data | Database sources (MySQL, PostgreSQL, Oracle, SQL Server, IBM Db2) → tapstate (Capture & transform) → MongoDB / Atlas | Runs initial snapshots followed by CDC, applies transforms such as \`nest\`, persists checkpoints, and materializes live operational views. |
+
+Three-layer storage: Configuration (resources and keys), Durable cache (checkpoints, change logs, and nest state), and Application data (materialized views).`)
     .replace(/<TapStateArchitecture\s*\/>/g, `### Target architecture diagram
 
 This diagram describes design direction, not the current preview implementation boundary.

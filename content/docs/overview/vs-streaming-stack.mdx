@@ -7,36 +7,39 @@ ai:
   aliases: [tapstate vs kafka, tapstate vs flink, cdc streaming stack, operational data architecture]
 ---
 
-Debezium, Kafka, Flink, and purpose-built serving stores form a proven, composable architecture. Tapstate is designed around a different tradeoff: one governed model for capture, transformation, and current operational state.
+Debezium, Kafka, Flink, and separate serving stores form a proven, composable
+architecture. Tapstate makes a different tradeoff: one governed system for
+capture, transformation, and live operational views.
 
 ## Compare the operating models
 
-| Decision | Composable streaming stack | tapstate product model |
+| Area | Composable streaming stack | tapstate |
 |---|---|---|
-| Product boundary | Separate capture, broker, processing, and serving systems | One Capture–Transform–Serve data path |
-| Component choice | Select and replace each layer independently | Use an integrated resource and connector contract |
-| Operations | Tune, upgrade, observe, and recover each layer | Reduce handoffs and duplicated configuration |
-| Processing depth | Broad event-time, windowing, and stateful-compute ecosystem | Current preview: filter, map, JavaScript, union, unwind, document assembly with nest, and restricted builtin join; event-time windowing and broader stateful compute remain out of scope |
-| Authoring | Connector configuration, topics, jobs, and sink definitions | Reviewable tapstate resources |
+| Architecture | Separate capture, broker, processing, and serving systems | One Capture–Transform–Serve data path |
+| Flexibility | Swap or scale each layer independently | Integrated connector and resource contract |
+| Operations | Tune, upgrade, monitor, and recover each layer separately | Single control plane and recovery boundary |
+| Processing | Broad event-time windowing and custom stateful compute | `filter`, `map`, `js`, `union`, `unwind`, `nest`, and restricted `join` (no event-time windowing) |
+| Authoring | Separate connector configs, topics, stream jobs, and sinks | Visual builder or declarative `.tap.yml` resources |
 
 ## Choose a composable stack when
 
-- complex event-time windows or advanced stateful processing are central;
-- Kafka is already the organizational backbone;
-- independent scaling and replacement of each layer is a requirement;
-- the team already operates the stack reliably;
-- mature production evidence matters more than a unified control model.
+- Complex event-time windows or custom stateful processing are central to the workload.
+- Kafka is already your organization's event backbone.
+- You need to scale or replace each layer independently.
+- Your team already operates the stack reliably in production.
 
 ## Evaluate tapstate when
 
-- the dominant problem is keeping operational state current across systems;
-- duplicated connector, schema, and pipeline configuration slows delivery;
-- a reviewable resource contract and deterministic validation are valuable;
-- teams want one ownership boundary for a common data path;
-- agent-assisted authoring is useful, but deterministic controls must remain authoritative.
+- Your main goal is keeping operational views current across source databases.
+- Maintaining separate connector, schema, and sink configs slows delivery.
+- You want one ownership boundary with built-in preview, validation, and recovery.
+- You want AI-assisted authoring backed by deterministic validation and controls.
 
 ## Use both when boundaries are clear
 
-The approaches are not mutually exclusive. A governed operational path can publish selected streams to Kafka, while a broader streaming platform handles specialized event processing and organization-wide distribution.
+The two approaches work well together. Use tapstate to maintain current
+operational views from databases, and use a streaming platform where specialized
+event processing or organization-wide event distribution is needed.
 
-Compare cost, latency, correctness, recovery, and source impact only with the same workload and availability target. Architectural diagrams and configuration simplicity are not substitutes for measured production evidence.
+Benchmark cost, latency, correctness, recovery, and source load on the same
+workload before deciding.

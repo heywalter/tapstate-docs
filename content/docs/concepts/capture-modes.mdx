@@ -20,9 +20,8 @@ A capture mode defines where a source starts and whether it keeps reading after 
 | Messages from a broker or queue | **Stream** | Messages from the configured starting position | Yes | Topic or queue permissions, consumer identity, and retention |
 | Records exposed by a SaaS or business API | **API** | Objects returned by the service API | Connector-specific | Application credentials, scopes, rate limits, and pagination |
 
-Use only catalog read modes shown in the connector directory, then verify the
-matching runtime artifact and current product path. Database log support or a
-preparation guide alone does not mean a current tapstate runtime supports CDC.
+Check the [connector directory](/docs/connectors) to confirm which read modes
+each connector supports before configuring a source.
 
 ## Which mode should I choose?
 
@@ -131,9 +130,8 @@ If an older checkpoint does not prove a safe continuation,
 Keep a backup and inspect the failure before choosing a rerun. Upgrading does
 not repair previously unsafe recovery metadata automatically.
 
-Full load plus CDC does not promise exactly-once output or a lossless handoff
-for every connector. Review [Preview limits](/docs/limits) and the
-[v0.7 positioning limits](/docs/releases/v0.7#known-limits-and-issues), and test
+Full load plus CDC does not guarantee exactly-once output or a lossless handoff
+for every connector. Review [Preview limits](/docs/limits) and test
 representative changes before relying on continuity.
 
 ## Stream and API sources
@@ -144,7 +142,7 @@ API sources follow the remote service's authorization, pagination, and rate-limi
 
 ## Validate the chosen path
 
-Use a staging dataset with representative data types, nulls, large values, and—when applicable—inserts, updates, and deletes. For a continuous source, stop and resume the pipeline, then compare the destination with a trusted source query.
+Use a staging dataset with representative data types, nulls, large values, and (when applicable) inserts, updates, and deletes. For a continuous source, stop and resume the pipeline, then compare the destination with a trusted source query.
 
 The [connector directory](/docs/connectors) lists connector maturity, roles, and
 read modes. Continue with [Resources and pipelines](/docs/concepts/dsl) to see

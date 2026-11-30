@@ -9,23 +9,22 @@ ai:
   aliases: [Quickstart, tapstate Cloud quickstart, Cloud getting started, Cloud nested pipeline, Order 360 demo]
 ---
 
-import { QuickstartModeSwitch } from '@/components/mdx';
+import { Aside, QuickstartModeSwitch } from '@/components/mdx';
 
 <QuickstartModeSwitch current="cloud" />
 
-An order-details screen needs the order, the customer, and the items purchased.
-In a relational database, these records live in separate tables. In this
-quickstart, you build an **Order 360 view**: one document per order, with the
-customer and line items included. A support application can read that document
-from Atlas without assembling the three tables for each request.
+An order-details screen needs the order, the customer, and the purchased items
+together. In a relational database, those records sit in three separate tables.
+In this quickstart, you will build an **Order 360 view** that combines them into
+one live MongoDB Atlas document per order, updated automatically via CDC.
 
-A **pipeline** defines how tapstate reads the source tables, matches related
-records, and writes the view. It loads existing data and uses change data
-capture (CDC) to maintain the output as source records change. You will use a
-supplied preset, then inspect an actual stored document.
+You will complete four steps using supplied sample databases, with no SQL or
+source database setup required:
 
-Follow four steps: create a Cluster, connect Atlas storage, add the sample
-sources, and run the demo. No SQL or source database of your own is required.
+1. Create a Cluster
+2. Connect MongoDB Atlas storage
+3. Add the sample databases
+4. Run the Order 360 demo
 
 ![Three MySQL tables become one Order 360 document in Atlas, which an application can read](/images/quickstart/order-360-flow.png)
 
@@ -101,10 +100,12 @@ MongoDB Atlas is MongoDB's managed cloud document database. Your Cluster uses it
 
    [![Connect Atlas Storage with the Cluster IP, connection URI, and two database names](/images/quickstart/cloud-connect-storage.png)](/images/quickstart/cloud-connect-storage.png)
 
-   If closing the page or a timeout interrupts setup, reopen the same Cluster
-   without renaming databases or creating another Cluster. On **Overview**, a
-   checkmark beside **Connect Atlas** means setup succeeded and you can continue
-   below; otherwise see [Cloud troubleshooting](/docs/guides/troubleshooting#start-with-the-cloud-workflow).
+<Aside type="note" title="If setup is interrupted">
+  If you close the tab or hit a timeout, reopen the same Cluster instead of
+  renaming databases or creating a new Cluster. A checkmark beside
+  **Connect Atlas** on **Overview** confirms setup finished; otherwise see
+  [Cloud troubleshooting](/docs/guides/troubleshooting#start-with-the-cloud-workflow).
+</Aside>
 
 ## 3. Add sample databases
 
@@ -155,25 +156,22 @@ Order pages, support tools, and AI agents often need an order together with its 
 
    [![The order_360_views Documents tab showing an order with its nested customer](/images/quickstart/cloud-order-360-documents.png)](/images/quickstart/cloud-order-360-documents.png)
 
-You now have a stored order view that an application can read from Atlas.
-This tutorial checks the initial document shape. To connect your own database
-tables and test live parent and child updates, continue with
+You now have a live order view stored in Atlas. To connect your own databases
+and test live inserts, updates, and deletes, continue with
 [Build a pipeline](/docs/guides/build-a-pipeline#5-check-the-result).
 
-If a preview or start check fails, read the error and follow
-[Troubleshooting](/docs/guides/troubleshooting). A running status alone does
-not confirm that the output documents are correct.
-
-When finished, return to **Pipelines** and select **Stop** > **Stop and keep state**
-for the demo. Stopping the pipeline
-does not cancel your [Cloud subscription](/docs/manage/billing#cancel-a-subscription).
+<Aside type="note" title="Cleaning up after the demo">
+  When finished, stop the demo pipeline under **Pipelines** (**Stop** > **Stop
+  and keep state**). Stopping a pipeline does not cancel your
+  [Cloud subscription](/docs/manage/billing#cancel-a-subscription).
+</Aside>
 
 ## Next steps
 
-The Order 360 preset stays locked to the supplied sample schema. When you are
-ready to work with your own data, prepare access using a
-[connector guide](/docs/connectors), add the connection in **Data Sources**,
-and write to a separate Atlas collection:
+The Order 360 preset stays locked to the sample schema. When you are ready to
+use your own databases, prepare access with a [connector guide](/docs/connectors),
+add the connection in **Data Sources**, and write to a separate Atlas collection:
 
-- [Build a pipeline](/docs/guides/build-a-pipeline) — connect your own databases, assemble or transform documents, preview, start, and verify live updates.
-- [Observe a pipeline](/docs/guides/observe-a-pipeline) — monitor sync health, logs, and target results.
+- [Build a pipeline](/docs/guides/build-a-pipeline): connect your own databases, assemble or transform documents, preview, start, and verify live updates.
+- [Observe a pipeline](/docs/guides/observe-a-pipeline): monitor sync health, logs, and target results.
+- [Troubleshooting](/docs/guides/troubleshooting): resolve preview, start-check, or connection issues.

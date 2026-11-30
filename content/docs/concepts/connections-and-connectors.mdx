@@ -9,12 +9,12 @@ ai:
 
 import { LinkCard, CardGrid } from '@/components/mdx';
 
-A **connector** defines how tapstate understands a system. A **connection** supplies the endpoint, credentials, scope, and role for one use of that connector.
+A **connector** defines how tapstate talks to a database or service. A **connection** supplies the endpoint, credentials, scope, and role for one instance of that connector.
 
-In the current product path, MySQL (and Amazon RDS for MySQL preview),
-PostgreSQL, Oracle, SQL Server, Db2 LUW, and Db2 for i are published sources,
-and MongoDB or MongoDB Atlas is the published operational-state target.
-Broader connector metadata and roadmap pages do not expand that current path.
+Supported sources include MySQL (plus Amazon RDS for MySQL in Preview),
+PostgreSQL, Oracle, SQL Server, Db2 LUW, and Db2 for i, with MongoDB and
+MongoDB Atlas as operational-state targets. See the
+[connector directory](/docs/connectors) for roles and read modes.
 
 ```text
 Connector definition     Connection resource         Pipeline reference
@@ -62,41 +62,41 @@ related rows from those sources; it does not create a cross-database SQL join.
 
 A connection applies the connector definition to one endpoint and set of credentials. Give each connection a stable ID that describes its job rather than its password, host, or environment.
 
-Typical source concerns include:
+Typical source settings include:
 
-- endpoint and database scope;
-- the account used for discovery and reads;
-- selected tables or table-name patterns;
-- Snapshot, CDC, Stream, or API read mode;
-- source-side log retention and recovery position.
+- Endpoint and database scope
+- Account used for discovery and reads
+- Selected tables or table-name patterns
+- Snapshot, CDC, Stream, or API read mode
+- Source-side log retention and recovery position
 
-Typical target concerns include:
+Typical target settings include:
 
-- the destination namespace;
-- write and table-creation privileges;
-- append or key-based update behavior;
-- schema-change policy;
-- conflict and retry behavior.
+- Destination database and collection or table scope
+- Write and collection-creation privileges
+- Append or key-based upsert behavior
+- Schema-change policy
+- Conflict and retry behavior
 
-In these docs, **Source** and **Target** describe what the connection does in a data path. They are not literal database role names. Create database accounts that follow your organization's privilege model.
+In these docs, **Source** and **Target** describe what a connection does in a pipeline, not literal database role names. Create database accounts that match your organization's privilege policy.
 
 ## Source and target use
 
-A source connection includes a read mode because tapstate must know how to obtain records. A target-only connection supplies destination configuration to a pipeline and does not need a source read mode.
+A source connection declares a read mode because tapstate must know how to obtain records. A target-only connection supplies destination settings and omits the read mode.
 
-Do not infer a target role from writable-looking fields or CDC support from a database family. Use the roles and modes listed on the connector page.
+Always check the connector's documented roles and modes rather than inferring write or CDC support from a database family.
 
 ## Scope connections narrowly
 
-Prefer separate connections when any of these differ:
+Create separate connections when any of these differ:
 
-- environment or network boundary;
-- credential owner or rotation policy;
-- database, warehouse, or tenant;
-- source versus target privileges;
-- read mode or recovery policy.
+- Environment or network boundary
+- Credential owner or rotation policy
+- Database, warehouse, or tenant
+- Source versus target privileges
+- Read mode or recovery policy
 
-This keeps reviews understandable and limits the impact of a leaked or over-privileged credential.
+Narrow connections keep reviews clear and limit the blast radius of an over-privileged or rotated credential.
 
 ## Next steps
 

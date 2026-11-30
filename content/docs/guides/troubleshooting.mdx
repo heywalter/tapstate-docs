@@ -1,222 +1,210 @@
 ---
-title: Troubleshoot a tapstate configuration
-description: Isolate authoring, connector, deployment, and data-correctness problems without confusing one layer for another
+title: Troubleshooting
+description: Diagnose setup, connection, start-check, snapshot, CDC, and transform errors in tapstate
 ai:
   kind: guide
   id: troubleshooting
   aliases: [tapstate troubleshooting, validation error, connector error, cdc not working]
 ---
 
-Start by identifying which layer produced the failure. A configuration error,
-a connection failure, and incorrect destination data require different evidence
-and different fixes.
+Start by isolating which layer failed: setup and billing, database connectivity,
+pipeline start checks, or data movement and transforms.
 
-For CLI exit codes, `.tap.yml` workspace validation, the local Docker quickstart,
-or self-hosted server errors, see [Troubleshoot self-hosted deployments](/docs/self-hosted/troubleshooting).
+For CLI exit codes, `.tap.yml` validation, the local Docker playground, or
+self-hosted server errors, see
+[Troubleshoot self-hosted deployments](/docs/self-hosted/troubleshooting).
 
 ## Start with the Cloud workflow
 
 | Symptom | First checks |
 |---|---|
-| The expected organization or Cluster is missing | Check the signed-in account and selected [organization](/docs/manage/organizations). Ask its owner to confirm access. |
-| Checkout returned but the Cluster is not ready | Check subscription status in [Billing](/docs/manage/billing) and resource status in **Clusters**. Do not infer provisioning success from payment alone. |
-| A source or Atlas connection fails | Check the [Cluster outbound IP](/docs/manage/clusters#prepare-network-access), network allowlists, endpoint, credentials, and connector permissions. Keep TLS verification enabled. |
-| The Cluster asks for storage setup | Open **Connect Atlas**, add the Cluster's outbound IP to Atlas, and select **Connect** to check and save settings ([Connect storage](/docs/quickstart#2-connect-storage)). |
-| Cache setup reports an occupied database, even with zero documents | Select **Use suggested name** when offered or enter a new empty database name; any existing collection blocks first-time setup. Do not delete existing collections just to reuse a name. |
-| Cache setup cannot list collections | Ask the database administrator to grant metadata inspection access; the failure does not establish whether the database is empty. |
-| Sign-in is interrupted during first initialization | Reopen the same Cluster from Cloud and check the original setup. Do not reset storage or create another Cluster. |
-| Saving storage timed out or initialization stopped refreshing | Reopen the same Cluster and check its original operation. A lost response does not mean the settings were not saved. |
-| The Cluster opens, but the default destination check failed or is unverified | Check the [default destination result](/docs/manage/clusters#check-the-default-destination) and its database access. Do not repeat installation. |
-| Saved storage is not yet active | Check the original setup status and use **Retry storage activation** only when offered. Keep the original Cluster and database names; Cloud setup does not require a local installation directory. |
-| An alert remains active after a repair | Check its latest observation and recovery evidence in [Alerts](/docs/manage/alerts#inspect-an-alert). Missing observations do not confirm recovery. |
-| An alert appeared but no notification arrived | Check the alert, any silence, and [notification delivery](/docs/manage/alerts#interpret-delivery-results). Cloud manages external routing; acceptance does not confirm recipient delivery. Keep the Cloud event ID for support. |
-| Storage is unavailable | Restore access to the original database, credentials, and trust settings. Use [runtime storage recovery](/docs/manage/storage-recovery) only for the supported lost-state case. |
-| Storage recovery finished but pipelines are stopped | Review and confirm each affected pipeline's full rebuild separately. Storage recovery does not automatically restart pipelines. |
-| Pipeline edits stay unsaved or saving fails | Read the save error and keep the page open until it is resolved. A saved draft is not a published or running pipeline. Follow [Build a pipeline](/docs/guides/build-a-pipeline#2-create-a-draft). |
-| The start button shows a busy indicator | Wait for the current request or start-check dialog. The indicator includes publication and does not establish that the pipeline is running. After a lost response, inspect the existing pipeline's status before retrying. |
-| Start published the configuration but the pipeline did not run | Resolve or confirm the start checks, then inspect Monitoring. Publishing and starting are separate results; do not clear target data just to retry. |
-| Monitoring shows a draft or logs are empty | Save and start a valid pipeline before expecting runtime observations. An empty log view alone is not evidence of health. |
-| Views reports unresolved outputs or omits an expected collection | Check the named pipeline's source selection, discovered schema, and referenced definitions. Refresh after correcting them; other listed outputs do not prove the inventory is complete. See [output locations](/docs/reference/rest-api#locate-a-materialized-collection). |
-| Monitoring says Sync healthy but the data has not been checked | Compare known output records. For stable direct mappings, run [Data validation](/docs/guides/validate-pipeline-data). Sync health is not a data comparison. |
-| Data validation is blocked or incomplete | Check the supported mapping, saved keys, and original run state. Follow [Resolve a blocked check](/docs/guides/validate-pipeline-data#resolve-a-blocked-check); an empty partial report does not mean the data matches. |
-| A pipeline runs but data is missing or stale | Compare known source and destination records; check discovered keys, capture mode, logs, and acknowledged progress. Follow [Observe a pipeline](/docs/guides/observe-a-pipeline). |
-| The AI assistant asks you to select an input or correct a proposal | Choose the source and input table, check discovered schemas, and continue the conversation with the reported issue. Review [Build with AI](/docs/guides/build-a-pipeline#build-with-ai) before applying changes. |
-| The AI provider check or generation fails | Check the endpoint, model, and saved key. A connection check does not save provider settings. Resolve a draft save conflict before retrying generation. |
-| Trial dates disagree between setup and Billing | Follow [Trial dates do not match](/docs/manage/billing#trial-dates-do-not-match); do not infer an extended trial from a conflicting display. |
-| Checkout timed out, was submitted twice, or Billing has no price | Follow the [Billing FAQ](/docs/manage/billing#billing-faq) before starting another subscription. |
+| Expected organization or Cluster is missing | Confirm the signed-in account and selected [organization](/docs/manage/organizations), or ask the organization owner to check your access. |
+| Checkout finished, but the Cluster is not ready | Check subscription status in [Billing](/docs/manage/billing) and provisioning status in **Clusters** before retrying. |
+| Source or Atlas connection fails | Verify the [Cluster outbound IP](/docs/manage/clusters#prepare-network-access), firewall allowlists, endpoint, credentials, and connector privileges. Keep TLS verification enabled. |
+| Cluster prompts for storage setup | Open **Connect Atlas**, add the Cluster outbound IP to Atlas, and select **Connect** ([Connect storage](/docs/quickstart#2-connect-storage)). |
+| Cache setup says the database is occupied (even with 0 documents) | Select **Use suggested name** or enter a new empty database name; any existing collection blocks first-time setup. Avoid deleting existing collections just to reuse a name. |
+| Cache setup cannot list collections | Grant the Atlas database user permission to list collections on `tapstate_cache`. |
+| Setup or sign-in was interrupted | Reopen the same Cluster in Cloud and check **Overview** instead of resetting storage or creating another Cluster. |
+| Saving storage timed out | Reopen the Cluster and refresh **Overview**; the save may have completed on the server. |
+| Cluster opens, but the default destination check failed or expired | Check [Atlas state store status](/docs/manage/clusters#check-the-default-destination) in **Settings > State store** and fix Atlas access. |
+| Saved storage is not active yet | Check setup status and select **Retry storage activation** if shown, keeping the original Cluster and database names. |
+| Alert stays active after a fix | Check **Alerts** for updated recovery status ([Inspect an alert](/docs/manage/alerts#inspect-an-alert)). |
+| Alert fired, but no email arrived | Check active silences, organization alert policies, and [Delivery history](/docs/manage/alerts#interpret-delivery-results). Save the Cloud event ID if contacting support. |
+| Storage is unavailable | Restore connectivity, credentials, and TLS settings to the original database first. Use [Recover runtime storage](/docs/manage/storage-recovery) only when Durable cache is lost. |
+| Pipelines stay stopped after storage recovery | Preview and confirm a full rebuild for each affected pipeline individually; recovery does not auto-restart pipelines. |
+| Pipeline edits stay unsaved or fail to save | Resolve the displayed editor error before leaving the page ([Build a pipeline](/docs/guides/build-a-pipeline#2-create-a-draft)). |
+| Start button stays busy or times out | Wait for the start-check dialog or refresh **Monitoring** to check status before clicking **Start** again. |
+| Pipeline published, but did not start | Review and answer any start-check prompt, then check **Monitoring** and **Logs**. |
+| Monitoring shows a draft or empty logs | Save and start the pipeline first, then wait for initial runtime metrics to arrive. |
+| Expected collection is missing from **Views** | Check the pipeline's source selection and discovered schema, then refresh ([output locations](/docs/reference/rest-api#locate-a-materialized-collection)). |
+| Monitoring shows **Sync healthy**, but output is unverified | Inspect documents in **Views > Documents**, or run [Data validation](/docs/guides/validate-pipeline-data) for direct 1:1 pipelines. |
+| Data validation is blocked or partial | Check mapping eligibility, primary keys, and run state ([Resolve a blocked check](/docs/guides/validate-pipeline-data#resolve-a-blocked-check)). |
+| Pipeline is running, but data is missing or stale | Check discovered keys, capture mode, **Logs**, and target writes ([Observe a pipeline](/docs/guides/observe-a-pipeline)). |
+| **Tapstate AI** asks for a root table or schema | Select the source and root table, refresh discovered schemas if needed, and continue the prompt ([Build with AI](/docs/guides/build-a-pipeline#build-with-ai)). |
+| AI provider check or generation fails | Verify the endpoint URL, model ID, and API key, then save the provider (**Check connection** does not save settings). |
+| Trial dates disagree between setup and Billing | Follow [Trial dates do not match](/docs/manage/billing#trial-dates-do-not-match). |
+| Checkout timed out, duplicated, or price is missing | Check the [Billing FAQ](/docs/manage/billing#billing-faq) before starting another checkout. |
 
-For support, record the affected organization and Cluster, the action, time
-including time zone, displayed status, and a short error description. Remove
-credentials, connection URIs, payment details, and customer data from evidence.
+When contacting support, include the organization and Cluster name, action
+taken, timestamp (with time zone), displayed status, and error message. Remove
+credentials, connection URIs, payment details, and customer data first.
 
 ## Resolve start checks
 
-In Cloud, review the Web start report before changing state. A refused start
-does not establish that a new run began.
+Review the start-check report before proceeding:
 
-- `lifecycle.start-needs-confirmation`: review the finding, affected target,
-  actions, and saved full-load policy. Choose explicitly; **Clear** also saves
-  that policy for future full loads.
-- `lifecycle.start-blocked`: correct the blocking condition, then request fresh
-  checks. Confirmation flags do not override it.
-- `lifecycle.pipeline-not-runnable`: resolve the pipeline's current lifecycle
-  state before requesting another start.
+- `lifecycle.start-needs-confirmation`: Review the finding, affected target,
+  and full-load policy before choosing an action. Choosing **Clear** also saves
+  `on_full_load: clear` for future full loads.
+- `lifecycle.start-blocked`: Fix the blocking condition and re-run start checks;
+  confirmation flags cannot bypass blocking findings.
+- `lifecycle.pipeline-not-runnable`: Wait for the current lifecycle transition
+  to settle or stop the pipeline before starting it again.
 
-For REST, use the fresh report's content hash. HTTP `428` can mean a
-missing or malformed required precondition; `412` means the resource changed.
-Reload and review rather than replaying an old answer. A timeout can leave the
-outcome uncertain: inspect status before retrying a state-changing request.
-See [Start checks](/docs/guides/build-a-pipeline#review-start-checks) and
-[REST start decisions](/docs/reference/rest-api#answer-start-checks).
+When using the REST API, supply the latest report's content hash. HTTP `428`
+indicates a missing or invalid precondition, and `412` means the resource
+changed since the report was generated; reload the report instead of replaying
+an old decision. See [Review start checks](/docs/guides/build-a-pipeline#review-start-checks)
+and [REST start decisions](/docs/reference/rest-api#answer-start-checks).
 
 ### Unwind keys, indexes, and before images
 
 | Diagnostic | What to check |
 |---|---|
-| `connector.target-identity-check-failed` | Target reachability and metadata permissions, complete matching keys, and incompatible unique indexes. An unreadable index report is not a successful identity check. |
-| `dsl.unwind-needs-an-element-key` | Set `element_key` for object elements or `include_array_index` for ordinal identity. |
-| `dsl.unwind-needs-an-upsert-target` | Use a keyed upsert destination for the expanded result. |
-| `dsl.unwind-column-already-exists` | Rename the preserved source identity or index field to avoid the reported collision. |
-| `transform.unwind-needs-a-complete-before-image` | Configure complete source before images so updates and deletes can retract earlier expanded rows. |
-| `transform.unwind-rows-share-a-key` | Expanded elements share one key. Choose an element key that identifies each element; otherwise writes can replace one another. |
+| `connector.target-identity-check-failed` | Verify target reachability, metadata permissions, matching keys, and unique indexes. |
+| `dsl.unwind-needs-an-element-key` | Set `element_key` for object elements or `include_array_index` for positional identity. |
+| `dsl.unwind-needs-an-upsert-target` | Switch the target to `upsert` mode for expanded rows. |
+| `dsl.unwind-column-already-exists` | Rename the source identity or index field to avoid the column collision. |
+| `transform.unwind-needs-a-complete-before-image` | Enable full before images on the source database so updates and deletes can retract earlier expanded rows. |
+| `transform.unwind-rows-share-a-key` | Choose an element key that uniquely identifies each expanded item so writes do not overwrite each other. |
 
-Changing an identity field on a populated target does not migrate existing
-rows. Review [Unwind](/docs/reference/transforms#unwind) before changing keys or
-indexes, and test in an independent destination.
+Changing an identity field on a populated collection does not migrate existing
+documents. Review [Unwind](/docs/reference/transforms#unwind) and test on a
+separate collection first.
 
 ### A filtered row remains in the target
 
-For an update that stops matching, check whether the source supplied the full
-before image required to evaluate the previous row. For a source delete, check
-whether the expression handles `op == 'd'` using `before` instead of relying on
-an empty `after`. Compare the source event and the actual keyed target row.
-See [Maintain a filtered result](/docs/reference/transforms#maintain-a-filtered-result).
+If an updated row stops matching a `filter` condition but stays in the target,
+confirm the source emits full before images (such as MySQL
+`binlog_row_image=FULL` or PostgreSQL `REPLICA IDENTITY FULL`). For source
+deletes, confirm your expression checks `op == 'd'` against `before` rather
+than `after`. See [Maintain a filtered result](/docs/reference/transforms#maintain-a-filtered-result).
 
 ### A filtered row does not return after matching again
 
-In Cloud, a MySQL row removed from a filtered managed View can
-remain absent when a later update matches again. Compare the source row and
-keyed target row; `RUNNING` alone does not prove the result is complete. See
-[the known limitation](/docs/reference/transforms#maintain-a-filtered-result)
-before relying on this path.
+On MySQL, a row removed from a filtered managed View can stay missing if a
+later update makes it match again. Verify the full match → nonmatch → match
+cycle in a test collection; see
+[Maintain a filtered result](/docs/reference/transforms#maintain-a-filtered-result).
 
 ### Editing a connection changes authentication
 
-In structured edits, omitting a saved secret for the same connector retains it.
-Supply a new value to replace it, or use `clearSecrets` to remove it explicitly;
-`null` is refused. A redacted response is not a credential backup. Check the
-connector ID and the reported configured secret paths before retrying. See
+In structured connection edits, omitting a saved secret keeps it as long as the
+connector stays the same. Pass a new value to replace it, or use `clearSecrets`
+to remove it (`null` is rejected). See
 [Edit saved credentials](/docs/reference/rest-api#edit-saved-credentials).
 
-## Identify the failing layer
+## Isolate the failing layer
 
-| Layer | Typical evidence | What it can establish |
+| Layer | Where to look | What it tells you |
 |---|---|---|
-| Documentation and resource shape | Page reference, configuration diff, schema diagnostic | Whether the configuration follows the documented contract |
-| Connector contract | Connector ID, mode, field names, preparation guide | Whether the requested role and configuration are declared |
-| Deployment and connectivity | Runtime logs, network test, authentication response | Whether this deployment can reach and authenticate to the system |
-| Data movement | Checkpoints, source and target samples, record counts | Whether Snapshot, CDC, transforms, and writes behave correctly |
+| Configuration | Resource YAML, builder validation, schema diagnostics | Whether syntax, references, and field types are valid |
+| Connector contract | Connector ID, role, read mode, connector guide | Whether the connector supports the requested role and mode |
+| Connectivity | **Test connection**, runtime logs, network allowlists | Whether tapstate can reach and authenticate to the database |
+| Data movement | **Monitoring**, checkpoints, **Views > Documents** | Whether snapshots, CDC, transforms, and target writes produce expected records |
 
-Do not use evidence from one layer as proof of another. Valid settings or
-resource files are the starting point; connectivity and data movement still need
-to be verified in the environment where the connection runs.
+Passing an earlier layer does not guarantee the next one; verify connectivity
+and sample output in the actual target environment.
 
 ## Check external-system preparation
 
-If the settings are valid but a deployment cannot connect or discover objects:
+If configuration is valid but tapstate cannot connect or discover tables:
 
-1. Confirm DNS, port, routing, firewall, and allowlist rules from the runtime host (including the [Cluster outbound IP](/docs/manage/clusters#prepare-network-access) in Cloud).
-2. Authenticate with the same account outside tapstate when a safe vendor tool is available.
-3. Recheck source and target privileges separately.
-4. Verify the database, schema, warehouse, tenant, topic, bucket, or API scope.
-5. Follow the connector page's mode-specific preparation path.
-
-For TLS and connection testing, use only the fields and workflow supported by the tapstate environment you operate. Do not copy certificate fields or test commands from another product.
+1. Verify DNS, port, routing, firewall, and allowlist rules from the runtime host (including the [Cluster outbound IP](/docs/manage/clusters#prepare-network-access) in Cloud).
+2. Test login with the same database user using a vendor client outside tapstate.
+3. Verify source read/CDC privileges and target write privileges separately.
+4. Confirm the database, schema, or library scope matches the connection settings.
+5. Complete the mode-specific setup in the [connector guide](/docs/connectors).
 
 ## Check Snapshot or CDC behavior
 
 ### Table selection errors
 
-Table selectors are resolved when the runtime builds the pipeline. Validate the
-configuration first, refresh the source schema in **Data Sources**, and save
-your updates before starting again.
+Table selectors resolve when the runtime builds the pipeline. Refresh the
+source schema in **Data Sources**, save any updates, and start the pipeline
+again.
 
 | Diagnostic | What it means | What to do |
 |---|---|---|
-| `actuation.source-schema-not-discovered` | The source needs a discovered schema to expand an omitted `tables` field or a regex selector. | Refresh schema in **Data Sources**, then save and start the pipeline again. |
-| `actuation.source-table-not-discovered` | A named table is not in the source's current discovered schema. | Discover the source again and use the exact discovered table name. |
-| `actuation.source-table-selection-empty` | The selectors resolve to no tables. This includes an empty list, a non-matching regex, or an omitted selector with no discovered tables. | Supply a literal name or a regex that matches at least one discovered table. |
-| `actuation.source-table-ambiguous` | More than one pipeline source selects the same bare table name. | Where the pipeline names that table, replace the bare name with `source_id.table`. |
-| `actuation.source-table-regex-invalid` | A table regex is not valid Java regular-expression syntax. | Correct the regex, keep it quoted when it contains YAML flow indicators, then update the pipeline again. |
-| `actuation.source-table-spec-unsupported` | A table object includes fields that the current preview capture path does not execute. | Use a literal or regex selector, or an object with `name` only. |
+| `actuation.source-schema-not-discovered` | The source needs a discovered schema to expand an omitted `tables` field or regex selector. | Select **Refresh schema** in **Data Sources**, then save and start again. |
+| `actuation.source-table-not-discovered` | A named table is missing from the discovered schema. | Refresh the source schema and use the exact discovered table name. |
+| `actuation.source-table-selection-empty` | Selectors matched zero tables (empty list, non-matching regex, or empty discovery). | Provide a literal table name or regex matching at least one discovered table. |
+| `actuation.source-table-ambiguous` | Multiple pipeline sources expose the same bare table name. | Qualify the table name as `source_id.table`. |
+| `actuation.source-table-regex-invalid` | The regex is not valid Java regular-expression syntax. | Fix the regex and quote it in YAML when it contains special characters. |
+| `actuation.source-table-spec-unsupported` | A table object uses fields not supported by the runtime. | Use a literal name, regex, or an object containing only `name`. |
 
 For an incomplete Snapshot:
 
-- compare the selected object list with source discovery;
-- check table-pattern and include/exclude rules;
-- compare counts at a stable source boundary;
-- inspect unsupported objects and data types in the connector limitations.
+- Compare the selected tables against discovered tables in **Data Sources**.
+- Check include/exclude patterns and unsupported data types in the connector guide.
+- Compare row counts against a stable source snapshot.
 
 For CDC that stops or falls behind:
 
-- check log, WAL, Oplog, snapshot, or broker retention;
-- confirm that the saved recovery position still exists;
-- verify replication or change-capture privileges;
-- inspect long transactions and source-side cleanup jobs;
-- test insert, update, delete, stop, and resume in staging.
+- Check database log, WAL, Oplog, or journal retention.
+- Confirm the saved checkpoint position is still retained by the source.
+- Verify replication and change-capture privileges.
+- Inspect long-running source transactions and log cleanup jobs.
+- Test insert, update, delete, stop, and resume in staging.
 
 ### PostgreSQL reports an active replication slot
 
-If a capture failure says that its replication slot is already active, check
-`pg_replication_slots.active_pid` and the owning database session. Stop the
-affected pipeline and confirm that the previous reader has disconnected before
-starting another reader. Do not drop a slot that an existing pipeline needs.
+If PostgreSQL reports that the replication slot is already active, inspect
+`pg_replication_slots.active_pid` and the owning session. Stop the affected
+pipeline and wait for the previous reader to disconnect before restarting. Never
+drop a slot still needed by an active pipeline.
 
-After recovery, verify a new source change in the target. A `RUNNING` status
-alone does not prove that PostgreSQL CDC resumed. See the
-[replication-slot lifecycle](/docs/connectors/postgresql#replication-slots-and-recovery).
+After restarting, insert or update a test row and confirm it appears in the
+target. See [Replication slots and recovery](/docs/connectors/postgresql#replication-slots-and-recovery).
 
 ### Recovery is refused
 
-`capture.recovery-log-gap` means retained source history no longer contains a
-change the consumer needs. `capture.recovery-progress-unproven` means the
-retained checkpoint cannot establish a safe continuation.
+- `capture.recovery-log-gap`: The source no longer retains a log event required
+  to resume from the saved checkpoint.
+- `capture.recovery-progress-unproven`: The saved checkpoint cannot verify a
+  safe continuation point.
 
-Keep the full diagnostic, then check source log retention and compare source
-and target records before clearing pipeline state or rerunning from scratch.
-Review the target write strategy as well: clearing one pipeline does not erase
-completed-table history retained by a shared mining chain. See
+Save the diagnostic details, check source log retention, and compare source and
+target data before clearing state or running a full reload. Clearing one
+pipeline does not reset shared capture history used by other pipelines; see
 [Resume or rerun](/docs/concepts/capture-modes#resume-or-rerun).
 
 ## Check target correctness
 
-- Confirm that updates and deletes have a stable key.
-- Distinguish append behavior from key-based update behavior.
-- Review automatic table creation and schema-change policy.
-- Check target constraints, column types, partitioning, and conflict handling.
-- Design downstream processing to tolerate duplicate delivery unless your deployment documents a stronger delivery guarantee.
+- Verify every `upsert` source table has a stable primary key.
+- Confirm whether the pipeline uses `upsert` or insert-only `append`.
+- Check target constraints, column types, indexes, and schema-change handling.
+- Ensure downstream consumers tolerate at-least-once delivery on restarts.
 
 ### Schema and document size diagnostics
 
 | Diagnostic | What it means | What to do |
 |---|---|---|
-| `io.document-too-large` | A pipeline model or schema history entry exceeded MongoDB's 16MB document size limit. | The state store is healthy; retrying will not resolve the issue. Reduce the volume of schema history or wide table models tracked under the affected ID. |
-| `io.schema-write-contention` | Schema discovery failed to publish because its writer lease was reclaimed or concurrent discovery altered the record. | Wait for active discovery tasks to complete, then retry **Refresh schema**. |
+| `io.document-too-large` | A pipeline model or schema history entry exceeded MongoDB's 16 MB document size limit. | Reduce schema history volume or wide table models under the affected ID; retrying will not fix it. |
+| `io.schema-write-contention` | Concurrent schema discovery modified the record before publication finished. | Wait for active discovery runs to finish, then select **Refresh schema** again. |
 
-## Collect a useful diagnostic bundle
+## Collect details for support
 
-Before escalating, collect:
+Before opening a ticket, gather:
 
-- Cloud organization, Cluster name, and **Runtime version** from **Clusters**;
-- pipeline ID, **Monitoring** figures, and **Logs** lines;
-- connector ID, role, and mode;
-- complete diagnostic or runtime error;
-- relevant connector-page URL;
-- external-system version and topology;
-- timestamp and smallest reproducible dataset;
-- expected and observed records.
+- Organization, Cluster name, and **Runtime version** from **Clusters**
+- Pipeline ID, **Monitoring** metrics, and relevant **Logs** lines
+- Connector ID, role, and read mode
+- Complete diagnostic code or error message
+- Source database version and topology
+- Timestamp (with time zone) and minimal reproducible sample (expected vs. actual output)
 
-Remove passwords, tokens, private keys, and customer data before sharing the bundle.
+Remove passwords, tokens, private keys, and customer data before sharing.
 
 ## Pipeline and transform diagnostics
 

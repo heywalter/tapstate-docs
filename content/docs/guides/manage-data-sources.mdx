@@ -1,17 +1,16 @@
 ---
 title: Manage data sources
-description: Create, test, inspect, and update database connections in a Cloud Cluster
+description: Create, test, inspect, and update database connections in the web application
 ai:
   kind: guide
   id: manage-data-sources
   aliases: [Data Sources, create source, refresh schema, edit connection]
 ---
 
-Use **Data Sources** inside a Cluster to manage its database connections.
-A connection records how to reach a database; a pipeline selects the tables
-and processing to run. These instructions use the Cloud Web application
-(self-hosted v0.8 servers share the same Cluster web workflow).
-For local workspaces, use the CLI/YAML section of your [connector guide](/docs/connectors).
+Use **Data Sources** in the web application to manage database connections.
+A connection stores how to reach a database; a pipeline selects the tables
+and processing to run. For file-based `.tap.yml` authoring, see the CLI/YAML
+section of each [connector guide](/docs/connectors).
 
 ## Create a connection
 
@@ -32,10 +31,9 @@ The list shows connection status, endpoint, and discovered table count. A
 **Passed** test does not prove a pipeline has copied data. **Connected · pipeline
 running** also does not establish that all output records are correct.
 
-The default Cloud destination is the **Atlas state store** configured during
-[storage setup](/docs/manage/clusters#check-the-default-destination) (or the
-default `views` store on self-hosted v0.8 servers). Do not recreate it simply
-because it is absent from the source list.
+The default destination is created during storage setup (**Atlas state store**
+in Cloud, or `views` on self-hosted servers). Do not recreate it simply because
+it does not appear in the source list.
 
 ## TLS and SSH connections
 

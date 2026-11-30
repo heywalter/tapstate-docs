@@ -13,6 +13,7 @@ ai:
   aliases: [postgresql snapshot, postgresql cdc, postgres wal, postgresql source]
 ---
 
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { ConnectorProfile, ValidationStatusGuide } from '@/components/mdx';
 import { PreparationStep, PreparationSteps, SourceModeTab, SourceModeTabs } from '@/components/source-mode-tabs';
 
@@ -25,26 +26,27 @@ import { PreparationStep, PreparationSteps, SourceModeTab, SourceModeTabs } from
   compatibility="PostgreSQL 9.4–16 (Snapshot) · PostgreSQL 10–16 (CDC with pgoutput)"
 />
 
-Use PostgreSQL as a current tapstate source for an initial full load and
-ongoing change data capture (CDC). The documented preview path uses
-PostgreSQL logical replication with `pgoutput` and writes the resulting
-operational state to MongoDB.
-
-This guide covers PostgreSQL as a source. PostgreSQL is not a Cloud write
-target. A self-hosted server can accept a registered sink-capable PostgreSQL
-connector; acceptance alone does not establish verified write support. Validate
-the target behavior and data types for your workload before relying on it.
-
-For Cloud version and deployment scope, check [Supported connectors](/docs/connectors#supported-connectors).
-Already prepared the database? [Connect it in the Web application](#connect-to-postgresql).
+Use PostgreSQL as a source for an initial full load and logical-replication CDC
+(`pgoutput`). Already prepared the database? [Connect it in the Web application](#connect-to-postgresql).
 
 ## Before you begin
 
-In Cloud, select the connector in **Data Sources**, check
-[Supported connectors](/docs/connectors#supported-connectors), and allow the
-[Cluster's outbound address](/docs/manage/clusters#prepare-network-access)
-through the PostgreSQL firewall. The registration commands below apply to servers
-you administer.
+<Tabs items={["Cloud", "Self-hosted"]} groupId="deployment" persist label="Deployment">
+<Tab value="Cloud">
+
+- Select **PostgreSQL** in **Data Sources** and check [Supported connectors](/docs/connectors#supported-connectors) for version scope.
+- Allow your [Cluster's outbound address](/docs/manage/clusters#prepare-network-access) through the PostgreSQL firewall.
+- PostgreSQL is a source only in Cloud; it is not supported as a write target.
+
+</Tab>
+<Tab value="Self-hosted">
+
+- Register the `postgres` connector on your server if it is not already pre-seeded ([Register and test connectors](/docs/guides/register-connectors)).
+- Allow your tapstate server host to reach the PostgreSQL endpoint and port.
+- A self-hosted server can accept a sink-capable PostgreSQL artifact, but this guide covers source reads only; validate target write behavior and data types separately before relying on it.
+
+</Tab>
+</Tabs>
 
 <span id="source" />
 

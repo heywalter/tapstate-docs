@@ -1,6 +1,6 @@
 ---
 title: Observe a pipeline
-description: Interpret tapstate Cloud pipeline status, metrics, snapshot progress, and runtime logs
+description: Interpret pipeline status, metrics, snapshot progress, and runtime logs in the web application
 ai:
   kind: guide
   id: observe-a-pipeline
@@ -12,10 +12,9 @@ Open the pipeline in the web application and use **Monitoring** and **Logs**
 to inspect its activity. Compare these observations with source and target data
 before treating a run as successful.
 
-A draft has no running job to observe. If **Monitoring** asks you to save and
+A draft has no active run to observe. If **Monitoring** prompts you to save and
 start the pipeline, return to [Build a pipeline](/docs/guides/build-a-pipeline).
-A Cluster being **Ready** is separate from a pipeline running or its data being
-correct. Missing usage values do not mean zero activity.
+Missing metric values mean no sample is available yet, not zero activity.
 
 For CLI observation commands and Prometheus or OTLP metrics export on a server
 you manage, see [Observe self-hosted pipelines](/docs/self-hosted/observe-pipelines).
@@ -116,7 +115,7 @@ filters narrow the returned tail; they do not search a historical log archive.
 
 #### Interpret progress messages
 
-In Cloud, source capture and target confirmation report separate milestones:
+Source capture and target confirmation report separate milestones:
 
 | Message | Meaning |
 |---|---|
@@ -166,18 +165,18 @@ status. Notification delivery is tracked separately from the fault itself.
 See [Alerts and notifications](/docs/manage/alerts) for rules, maintenance
 silences, and Cloud delivery.
 
-## Build an evidence set
+## Details to include for support
 
-For a run review, capture:
+When reporting an issue or reviewing a run, include:
 
-- organization, Cluster name, **Runtime version** from **Clusters**, and
-  pipeline ID;
-- current sync health, **Monitoring** figures, and per-table progress;
-- relevant **Logs** lines and failure codes;
-- source and target row counts, plus insert, update, and delete samples;
-- timestamps and the expected result.
+- Organization, Cluster name, **Runtime version** from **Clusters**, and
+  pipeline ID
+- Current sync health, **Monitoring** figures, and per-table progress
+- Relevant **Logs** lines and failure codes
+- Source and target row counts, plus sample insert, update, or delete records
+- Timestamps (with time zone) and the expected output
 
-Remove secrets and customer data before sharing the evidence.
+Remove secrets and customer data before sharing logs or screenshots.
 
 ## Related pages
 

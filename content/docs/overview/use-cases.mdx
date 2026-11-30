@@ -7,61 +7,69 @@ ai:
   aliases: [tapstate use cases, database offloading, database migration, operational data for ai]
 ---
 
-Tapstate is designed for operational data that loses value when it becomes
-stale. The patterns below describe the broader product model. In the current
-release, tapstate captures changes from MySQL, PostgreSQL, Oracle, SQL Server,
-Db2 LUW, and Db2 for i into MongoDB or MongoDB Atlas operational state.
+Tapstate keeps operational data current when stale copies hurt application
+behavior. Today it captures changes from MySQL, PostgreSQL, Oracle, SQL Server,
+Db2 LUW, and Db2 for i and maintains live views in MongoDB or MongoDB Atlas.
 
 ## Offload reads from a system of record
 
-**Customer need:** Applications, dashboards, or agents should not add unpredictable query load to the production database.
+When applications, dashboards, or agents query a primary transactional database
+directly, read spikes can affect production writes. Tapstate captures selected
+tables and keeps a read-oriented MongoDB view up to date so consumers read
+without hitting the source database.
 
-**tapstate model:** Capture selected changes and maintain a read-oriented destination or materialized state for downstream consumers.
-
-**Verify before production:** Initial-load consistency, CDC continuity, destination freshness, query behavior, source impact, and recovery after an interruption.
+Before cutover, test initial-load consistency, CDC lag, query patterns, source
+impact, and recovery after a restart.
 
 ## Migrate while the source remains active
 
-**Customer need:** A replacement system must be prepared while the current system continues to accept writes.
+Replacing a database without long downtime requires populating the new system
+while the old one continues taking writes. Start with an initial snapshot,
+follow ongoing CDC changes, reconcile source and target counts and records, and
+cut over once the destination is caught up.
 
-**tapstate model:** Start with a bounded copy, continue with CDC, compare source and target, and cut over after the target is current.
-
-**Verify before production:** Supported source version, log retention, full-load-to-CDC handoff, schema compatibility, update/delete keys, cutover procedure, and rollback plan.
+Before cutover, check supported source versions, log retention, schema
+compatibility, update and delete keys, and your rollback procedure.
 
 ## Maintain a current customer or account view
 
-**Customer need:** Customer, order, inventory, and entitlement data is fragmented across systems, while an application needs one current view.
+Order, customer, inventory, and shipment records often live in separate
+databases, while an application needs one complete document per entity. Capture
+changes from each source and use `nest` to assemble related rows into a single
+live document. For supported fact-to-dimension enrichment, you can also use the
+restricted [`join` transform](/docs/reference/transforms#join).
 
-**tapstate model:** Capture relevant changes and use `nest` to maintain a
-consumer-oriented document from related tables. Use the Preview
-[`join` transform](/docs/reference/transforms#join) for supported fact-to-dimension
-enrichment; check its key and input requirements before choosing it.
-
-**Verify before production:** Join semantics, late and duplicate records, key changes, delete propagation, source-of-truth ownership, and reconciliation.
+Verify key stability, delete propagation, document size limits, and
+reconciliation against each system of record.
 
 ## Supply operational context to AI systems
 
-**Customer need:** Document retrieval and analytical stores can omit recent committed business state.
+Search indexes and analytical warehouses often lag behind recent transactions.
+Tapstate maintains current operational views through a deterministic pipeline
+and exposes bounded inspection via CLI, REST, or MCP while keeping models and
+agents outside the data platform boundary.
 
-**tapstate model:** Expose governed operational state through a deterministic data contract while keeping the model and agent outside the data platform boundary.
-
-**Verify before production:** Access control, data minimization, freshness requirements, auditability, failure behavior, and human authorization for actions.
+Define access control, data minimization, freshness targets, auditability, and
+human approval rules before granting an agent access.
 
 ## Publish governed event feeds
 
-**Customer need:** Multiple teams need a consistent stream or destination without independently reading the same production database.
+When multiple teams independently read the same production database, source load
+and schema drift multiply. Tapstate lets you capture changes once, apply shared
+filters and shaping rules, and reuse that capture across pipelines without
+multiplying source connections.
 
-**tapstate model:** Capture once, apply common policies, and deliver approved records through connector-defined targets.
+Test delivery semantics, replay behavior, schema changes, and cost under
+representative load before onboarding downstream consumers.
 
-**Verify before production:** Delivery semantics, replay, retention, serialization, schema evolution, consumer ownership, and cost under representative load.
+## Production-readiness checklist
 
-## Production-readiness questions
+Before moving a workload to production, verify four layers:
 
-Assess every use case across four layers:
+1. Confirm connector roles, read modes, permissions, and source-side prerequisites in the [connector guides](/docs/connectors).
+2. Validate your pipeline configuration and references against your target runtime.
+3. Test initial load, CDC inserts/updates/deletes, stop/resume recovery, and schema changes on representative data.
+4. Measure accuracy, latency, source impact, capacity, and failure handling in a non-production environment that matches your target topology.
 
-1. **Connector support:** Are the ID, role, mode, fields, permissions, and external-system preparation documented?
-2. **Resource validation:** Does the installed tapstate version accept the resource shape and references?
-3. **Runtime behavior:** Does the deployment connect, move data, checkpoint, recover, and handle schema changes correctly?
-4. **Operational evidence:** Have correctness, latency, source impact, security, capacity, and failure handling been measured in the intended environment?
-
-Start with [Connect data sources](/docs/connectors), then validate the selected path with representative data in the environment where it will run.
+Start with [Connect data sources](/docs/connectors) to prepare your source
+database.

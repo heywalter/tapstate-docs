@@ -13,6 +13,7 @@ ai:
   aliases: [mongodb materialization, mongodb operational state, mongodb target]
 ---
 
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 import { ConnectorProfile, ValidationStatusGuide } from '@/components/mdx';
 
 <ConnectorProfile
@@ -24,23 +25,28 @@ import { ConnectorProfile, ValidationStatusGuide } from '@/components/mdx';
   compatibility="MongoDB 4.0+ and MongoDB Atlas · Standalone, replica sets, and sharded clusters"
 />
 
-For Cloud version and deployment scope, check [Supported connectors](/docs/connectors#supported-connectors).
 Already prepared the database? [Connect it in the Web application](#connect-to-mongodb-or-atlas).
 
 ## Before you begin
 
-Cloud sync targets are limited to MongoDB and MongoDB Atlas; appearing as a
-source does not make a relational database a Cloud write target. In Cloud,
-Cluster storage setup creates the default **Atlas state store** (`atlas-store`),
-or you can add another MongoDB target in **Data Sources** after allowing the
-[Cluster's outbound address](/docs/manage/clusters#prepare-network-access).
+<Tabs items={["Cloud", "Self-hosted"]} groupId="deployment" persist label="Deployment">
+<Tab value="Cloud">
 
-Before relying on Atlas Free, Flex, or Dedicated for an ongoing workload, verify
-initial counts, inserts, updates, deletes, stop/resume behavior, and tier
-resource limits against your data volume and change rate (see
-[Data security and responsibilities](/docs/manage/data-responsibilities)). A
-successful connection test alone does not establish capacity or recovery
-behavior. The registration commands below apply to servers you administer.
+- Cloud sync targets are limited to MongoDB and MongoDB Atlas. Cluster storage setup creates the default **Atlas state store** (`atlas-store`); you can also add another MongoDB target in **Data Sources** after allowing your [Cluster's outbound address](/docs/manage/clusters#prepare-network-access).
+- Before running an ongoing workload on Atlas Free, Flex, or Dedicated tiers, verify counts, inserts, updates, deletes, stop/resume recovery, and tier limits against your workload volume (see [Data security and responsibilities](/docs/manage/data-responsibilities)).
+
+</Tab>
+<Tab value="Self-hosted">
+
+- Storage initialization creates the default `views` destination; you can add additional MongoDB or Atlas targets in **Data Sources** or `.tap.yml`.
+- Seed or register the `mongodb` (or `mongodb-atlas`) connector artifact on your server ([Register and test connectors](/docs/guides/register-connectors)).
+
+</Tab>
+</Tabs>
+
+A passing connection test verifies reachability and credentials only; validate
+write throughput and recovery behavior on a non-production dataset before
+connecting production workloads.
 
 <span id="target" />
 

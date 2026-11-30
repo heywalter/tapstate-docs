@@ -63,10 +63,6 @@ default to cluster-wide parallelism `4`; see
 
 ### View write and full-load policies
 
-These fields apply to Cloud and v0.8 runtimes (with a matching CLI and schema).
-Older v0.7 self-hosted releases can accept a different set of fields; use the
-schema bundled with your server when authoring local files.
-
 An inline View and a reusable `kind: view` accept `write_mode` (`upsert` by
 default, or `append`) and `on_full_load` (`append` by default, `clear`, or `fail`).
 The same target-policy meanings apply as for `serve.sync`. Canonical YAML omits

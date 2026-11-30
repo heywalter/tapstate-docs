@@ -80,7 +80,7 @@ validator can apply catalog rules to known keys, but unknown config keys can
 still pass. Test network access, authentication, permissions, and representative
 reads or writes against the real connector.
 
-In the Cloud and v0.8 structured Source API, an omitted saved secret is
+In the structured Source API, an omitted saved secret is
 retained only if the connector is unchanged. Replace it with a supplied value,
 or use `clearSecrets` to remove it; null is not a clearing operation. A
 secret-redacted response is not a complete configuration backup. See
