@@ -40,7 +40,7 @@ Read the status message before interpreting the figures:
 | **Initial load in progress** | Find the loading table below and follow its read and delivery progress. Reading all source rows does not finish the load until the target confirms them. |
 | **Not advancing** | Open **Diagnosis details** for the affected tables and suggested next step, then inspect Logs and the target. A table still loading is not diagnosed as stalled just because its frontier has not advanced. |
 | **Pipeline failed** | Open Logs and inspect the reported failure code. |
-| **Monitoring data is out of date** or **Sync status unknown** | Refresh and check observation age. Missing or old evidence cannot establish current health. |
+| **Monitoring data is out of date** or **Sync status unknown** | Refresh and check observation age; stale or missing evidence cannot confirm current health. |
 | **Sync healthy** | The pipeline is running with a fresh diagnosis that found no matching problem. Continue with data checks before treating delivery as correct. |
 
 ### Read the key figures
@@ -48,13 +48,19 @@ Read the status message before interpreting the figures:
 | Figure | Meaning |
 |---|---|
 | **Newest change delivered** | Age of the newest target-confirmed source event across outputs. It uses the smallest reported event age, so a recent change on one output can coexist with an older reading on another. |
+| **Sync lag** | Lower bound on the age of the oldest queued or in-flight CDC write waiting at a sink (`syncLag` on the pipeline list; expires after 60 seconds when not refreshed). Reports `UNKNOWN` when samples are missing, expired, or no sink write is waiting. |
+| **CDC delivery latency** | Average time from source event commit to target confirmation across target-confirmed CDC events in each history bucket (`cdcDelivery` in metrics history). |
 | **Records out** | Latest available per-second rate from target-acknowledged history in the selected time range. The accompanying total and bytes are cumulative counters. |
 | **Records in** | Cumulative input records and bytes, not a rate or a count of destination documents. |
-| **Initial load** | Target-confirmed tables out of all tables requiring an initial load. Row totals may be estimates; they do not establish completion. |
+| **Initial load** | Target-confirmed tables out of all tables requiring an initial load. Row totals may be estimates; check that each table reaches `LANDED`. |
 | **Failures since start** | Shown in place of the Initial load figure when failure counters are nonzero, with their codes. These counters can span run restarts; check the current status and logs before treating them as a new failure. |
 
-Event age grows while a source is idle. It is not end-to-end latency or a
-count of queued changes. A missing value is unavailable, not zero.
+Event age grows while a source is idle. Distinguish all three CDC timing
+signals: event age reflects idle time since the last delivered source change,
+`syncLag` reflects pending CDC writes still waiting for target confirmation
+(useful when a sink stalls and stops confirming), and `cdcDelivery` reflects
+commit-to-confirm latency on already confirmed CDC events. A missing value is
+unavailable, not zero.
 
 ### Find a table or output
 
@@ -107,9 +113,10 @@ timing when comparing them.
 
 ### Read logs
 
-Select **Logs** to inspect recent runtime messages. Filter by level or time
-range, or use **Search**, then select a line to open **Log details**. These
-filters narrow the returned tail; they do not search a historical log archive.
+Select **Logs** to inspect recent runtime messages. Filter by level (select
+`ERROR` to isolate terminal failures) or time range, or use **Search**, then
+select a line to open **Log details**. These filters narrow the returned tail;
+they do not search a historical log archive.
 
 [![Pipeline logs with level and time-range filters, search input, and Log details open for the selected row](/images/self-hosted/pipeline-logs.png)](/images/self-hosted/pipeline-logs.png)
 
@@ -124,11 +131,10 @@ Source capture and target confirmation report separate milestones:
 | `Snapshot finished for table ... (target writes confirmed)` | Target acknowledgements have confirmed that table's snapshot on this runtime path. |
 | `CDC confirmed for table ...` | Target-confirmed change progress has advanced. These summaries are sampled, not emitted for every row. |
 
-Compare these messages for the same table and run. A confirmed table does not
-prove that every table has finished, and source-read counts are not target
-document counts after filtering or assembly. Check snapshot progress and
-representative target records as well. A quiet log tail alone does not prove
-that CDC has stopped.
+Compare these messages for the same table and run. One confirmed table only
+covers that table, and source-read counts differ from target document counts
+after filtering or assembly. Check snapshot progress and representative target
+records as well; a quiet log tail does not mean CDC has stopped.
 
 ## Check a View's observation
 

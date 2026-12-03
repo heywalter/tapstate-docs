@@ -49,9 +49,10 @@ connectivity and permissions are checked when the connection is tested and used.
 
 - **Cloud:** Clusters stage the standard connector set in **Data Sources**
   automatically (`db2i` is registered separately).
-- **Self-hosted:** Administrators seed or register connector JARs on the server
-  before applying connections; see
-  [Register and test connectors](/docs/guides/register-connectors).
+- **Self-hosted:** The server container bundles standard connectors, and
+  administrators can install additional supported connectors or updates through
+  **Connector center**, `TAPSTATE_CONNECTORS_SEED_DIR`, or `tapstate register`;
+  see [Register and test connectors](/docs/guides/register-connectors).
 
 One pipeline can reference multiple source connections, including connections
 that use different source connectors. Give each source its own endpoint,

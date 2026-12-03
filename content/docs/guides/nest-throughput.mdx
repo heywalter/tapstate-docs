@@ -95,13 +95,17 @@ When configuring capacity fields on a `nest` step in `.tap.yml` (see
 - **`entries_in_memory`:** Deployment default is `4,000` entries per level; an
   explicit override must be a positive integer of at least `271` and must match
   across all `nest` steps in the same pipeline. Additional entries spill to the
-  configured durable backing layer, and validation reports
-  `nest.state-far-exceeds-memory-budget` or
-  `nest.capacity-estimate-incomplete` when discovered row counts outgrow the
-  configured budget or lack table counts.
+  configured durable backing layer, and validation reports `TS0460001` or
+  `TS0460002` when discovered row counts outgrow the configured budget or lack
+  table counts.
 - **`max_elements_per_document`:** Deployment default is `20,000` embedded
   elements in one assembled document; exceeding the configured ceiling fails the
-  pipeline.
+  pipeline (`TS0490019`).
+- **Rollup levels (`rollup` / `as: rollup`):** Because every child change
+  recomputes the level and rewrites the parent document, validation warns with
+  `TS0460003` when estimated rollup state exceeds about 1 MB per document. Use
+  [`aggregate`](/docs/reference/transforms#aggregate) for large or unbounded
+  groups outside a single document.
 
 The preview does not publish a production throughput SLO. In Cloud, review
 [Cluster plans](/docs/manage/billing#plans-and-trial) and [Preview limits](/docs/limits);

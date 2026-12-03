@@ -75,8 +75,14 @@ separate settings.
 
 Compatible pipelines share a CDC capture by default while keeping independent
 consumer positions and initial-load completion. Only selected tables belong
-to a pipeline's capture contract. Changing `read_mode` does not clear existing
-state or create a fresh initial load. Review the lifecycle choices below
+to a pipeline's capture contract. Pipelines with different effective
+`source[].nodeConfig` parameters select separate captures even when sharing an
+`srs.key`. If a pipeline requires `preImage` on a retained shared capture
+created without pre-images, startup fails with `TS0480046`; follow the
+[coordinated shared-capture recovery sequence](/docs/self-hosted/troubleshooting#shared-capture-missing-pre-images-ts0480046)
+(stop readers keeping state first, update `srs.key` and `preImage` together,
+then clear state and review target full-load policies before reloading).
+Changing `read_mode` does not clear existing state or create a fresh initial load. Review the lifecycle choices below
 before resetting a run.
 
 ### Shared and direct capture
@@ -124,11 +130,11 @@ still depends on it, including the chain's completed-table history. It does
 not guarantee a full source reload. Coordinate a complete reset with every
 dependent pipeline. State clearing does not delete rows already in the target.
 
-If retained history is missing, `capture.recovery-log-gap` refuses recovery.
-If an older checkpoint does not prove a safe continuation,
-`capture.recovery-progress-unproven` preserves the state and refuses to guess.
-Keep a backup and inspect the failure before choosing a rerun. Upgrading does
-not repair previously unsafe recovery metadata automatically.
+If retained history is missing, `TS0350004` refuses recovery. If an older
+checkpoint cannot prove a safe continuation, `TS0350005` preserves the state
+and refuses to guess. Keep a backup and inspect the failure before choosing a
+rerun. Upgrading does not repair previously unsafe recovery metadata
+automatically.
 
 Full load plus CDC does not guarantee exactly-once output or a lossless handoff
 for every connector. Review [Preview limits](/docs/limits) and test

@@ -39,8 +39,8 @@ The built-in alert types cover:
 | Pipeline execution failed | The pipeline error and recent logs. |
 | Pipeline observation stale | Whether the runtime is still publishing observations. |
 | Source connection failed | Database availability, credentials, and network access. |
-| Cluster node unavailable | The node and its connection to other members. |
 | Required storage unavailable | Access to the original storage and its health. |
+| Configuration or cache structure drift | Storage schema integrity and required offline maintenance. |
 
 Recovery is automatic when fresh evidence satisfies the rule. Missing observations
 leave recovery unknown. A rule being disabled or a resource being removed can
@@ -48,9 +48,9 @@ end an alert administratively; check the history reason before treating that
 as a repaired workload.
 
 Select **Alert diagnostics** at the top of **Alerts** to inspect detection
-coverage and notification-system status in the side panel. No active alerts
-does not prove complete coverage or correct data. A fully stopped process
-cannot immediately report its own outage.
+coverage and notification-system status in the side panel. Having no active
+alerts does not guarantee complete coverage or data correctness; a fully
+stopped process cannot immediately report its own outage.
 
 ## Adjust a rule
 
@@ -112,6 +112,15 @@ Cloud-managed Clusters send events through the Cloud notification service.
 The Cluster's **Subscription routes** tab explains that Cloud manages external
 notifications; local receivers, templates, delivery tests, and manual retry
 controls are unavailable inside the Cluster workspace.
+
+Cloud alert delivery follows per-episode timing:
+
+- **Cloud Events** record eligible episodes on normal detection timing.
+- **Direct fault email** waits 60 seconds before sending; if the episode
+  recovers within that 60-second window, both the initial fault email and the
+  recovery email are omitted.
+- **Warning episodes** stay in Cluster **Alerts** without triggering external
+  Cloud notifications.
 
 Trace notifications across both workspaces:
 

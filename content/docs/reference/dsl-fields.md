@@ -14,11 +14,14 @@ exact field name, type, required flag, default, or accepted value. Start with
 [Resource grammar](/docs/reference/dsl-grammar) to choose a resource kind, then
 use the matching table here to complete or check its YAML.
 
-These tables are generated from the current `tapstate-v1.schema.json`. They
-describe what the YAML contract accepts, not which features every runtime
-executes. Match your CLI and schema version to your server release; for the
-execution boundary, see
-[Resource grammar](/docs/reference/dsl-grammar#declaration-and-execution-are-different-checks).
+These tables are generated from `tapstate-v1.schema.json` for the current
+tapstate Cloud and self-hosted runtime. For earlier v0.7 self-hosted
+workspaces, use the schema bundled with that server and a matching CLI.
+
+Schema acceptance checks YAML syntax, field names, and value types; it does not
+verify connector installation or runtime feature availability. See
+[Resource grammar](/docs/reference/dsl-grammar#declaration-and-execution-are-different-checks)
+for the current runtime boundary.
 
 ## Top-level resources
 
@@ -50,7 +53,7 @@ execution boundary, see
 | `TransformResource.id` | string | yes | — | — | Unique resource id across the workspace; must not contain a dot. |
 | `TransformResource.metadata` | `Metadata` | no | — | — | Optional labels and free-text description. |
 | `TransformResource.experimental` | object | no | — | — | Experimental fields, exempt from the v1 compatibility freeze. |
-| `TransformResource.<body>` | one transform body | yes | — | `js`, `map`, `filter`, `unwind`, `union`, `nest`, `join` | Reusable transform logic selected by the `type` discriminator. |
+| `TransformResource.<body>` | one transform body | yes | — | `js`, `map`, `filter`, `unwind`, `union`, `nest`, `aggregate`, `join` | Reusable transform logic selected by the `type` discriminator. |
 | `ViewResource.version` | constant | yes | — | `tapstate/v1` | The grammar version; always "tapstate/v1". |
 | `ViewResource.kind` | constant | yes | — | `view` | Resource kind discriminator. |
 | `ViewResource.id` | string | yes | — | — | Unique resource id across the workspace; must not contain a dot. |
@@ -79,7 +82,9 @@ execution boundary, see
 | `Metadata.cloud` | boolean | no | — | — | Server-managed marker carried by resources created in a managed Cloud Cluster. |
 | `Metadata.user_id` | string | no | — | — | Server-managed stable user id of the authenticated creator, when one is known. |
 | `SourceRef.Spec.id` | string | yes | — | — | Id of the source this pipeline reads from. |
-| `SourceRef.Spec.srs` | boolean | yes | — | — | Whether this pipeline reads that source through the shared replay store. Materialized from the source on first apply, and only follows this file after. |
+| `SourceRef.Spec.srs` | boolean | no | — | — | Whether this pipeline reads that source through the shared replay store. Materialized on apply when omitted. |
+| `SourceRef.Spec.nodeConfig` | object | no | — | — | Saved connector node parameters for this Pipeline. Omitted values stay unset in the Pipeline configuration. |
+| `SourceRef.Spec.as` | string | no | — | — | Pipeline-local input name used in from references. |
 | `TableRef.Spec.name` | string | yes | — | — | Literal name of the table to select from the source. |
 | `TableRef.Spec.filter` | string | no | — | — | CEL row expression that filters which rows of the table are included. |
 | `TableRef.Spec.pk` | array<string> | no | — | — | Primary-key override accepted by the grammar. The current runtime does not execute this field; an upsert still requires a primary key in the discovered source schema. |
@@ -142,7 +147,8 @@ execution boundary, see
 | `TransformBody.Filter.type` | constant | yes | — | `filter` | Transform type discriminator. |
 | `TransformBody.Filter.expr` | string | yes | — | — | The CEL boolean expression evaluated against each row. |
 | `TransformBody.MapProjection.type` | constant | yes | — | `map` | Transform type discriminator. |
-| `TransformBody.MapProjection.fields` | object | yes | — | — | Output fields keyed by name, each mapped by a field rule; declared order is the output order. |
+| `TransformBody.MapProjection.fields` | object | no | — | — | Output fields keyed by name, each mapped by a field rule; declared order is the output order. Required unless soft_delete is set. |
+| `TransformBody.MapProjection.soft_delete` | string | no | — | — | Name of a boolean column marking deleted rows. A delete becomes an update of the last row image with this column set to true, and every other row carries it as false. Absent leaves deletes as deletes. |
 | `TransformBody.Js.type` | constant | yes | — | `js` | Transform type discriminator. |
 | `TransformBody.Js.script` | string | yes | — | — | The JavaScript source executed for each event. |
 | `TransformBody.Union.type` | constant | yes | — | `union` | Transform type discriminator. |
@@ -158,7 +164,7 @@ execution boundary, see
 | `TransformBody.Nest.order` | `NestOrder` | no | — | `main_first`, `sub_first` | Ordering applied to nested child records. |
 | `TransformBody.Nest.entries_in_memory` | integer | no | — | — | Maximum entries kept in memory at each nest level (deployment default 4,000; positive integer, minimum 271 for an explicit override, consistent across all nest steps in a pipeline). Additional entries use the configured backing layer. Omit to use the deployment default. |
 | `TransformBody.Nest.max_elements_per_document` | integer | no | — | — | Maximum embedded elements allowed in one assembled document (deployment default 20,000). Exceeding the limit fails the pipeline. Omit to use the deployment default. |
-| `TransformBody.Nest.state` | `NestStateStorage` | no | — | — | Durable state placement for self-hosted deployments; absent uses the deployment default. Rejected in Cloud with control.state-database-unavailable. |
+| `TransformBody.Nest.state` | `NestStateStorage` | no | — | — | Durable state placement for self-hosted deployments; absent uses the deployment default. Rejected in Cloud with TS0210022. |
 | `TransformBody.Nest.root` | `NestRoot` | yes | — | — | The root stream whose documents receive the nested children. |
 | `NestStateStorage.database` | string | yes | — | — | MongoDB database holding this nest's state, shape record, and dead letters in self-hosted deployments. Rejected in Cloud. |
 | `NestRoot.from` | string | yes | — | — | Alias of the parent stream that anchors this nest tree. |
@@ -168,13 +174,33 @@ execution boundary, see
 | `NestRoot.embed` | array<`Embed`> | no | — | — | Child streams embedded under each parent document. |
 | `Embed.from` | string | yes | — | — | Alias of the nest step's from map that supplies this child's rows. |
 | `Embed.on` | object | yes | — | — | Maps this child's join fields to the parent fields they match. |
-| `Embed.as` | `EmbedAs` | yes | — | `array`, `object`, `flat` | How matched child rows contribute under the parent: an array, an object, or flat fields. |
-| `Embed.path` | string | no | — | — | Target field path for array and object embeds. Flat embeds must omit it. |
+| `Embed.as` | `EmbedAs` | yes | — | `array`, `object`, `flat`, `rollup` | How matched child rows contribute under the parent: an array, an object, flat fields, or only the rollup fields computed over them. |
+| `Embed.path` | string | no | — | — | Target field path for array and object embeds. Flat and rollup embeds must omit it. |
 | `Embed.key` | array<string> | no | — | — | Fields that identify one row of this embed's stream. Absent means the stream's own declared key is used, and a stream that declares none is refused. |
 | `Embed.arrayKey` | array<string> | no | — | — | Fields that tell one element apart from the others in the same array, which may be unique only within that array. Absent means the row identity above is used. |
 | `Embed.ignoreUpdates` | boolean | no | — | — | When true, updates to the child rows are not propagated into the parent. |
 | `Embed.trackKeyChanges` | boolean | no | — | — | When true, moves an embedded subtree when its array key, parent key, or child-reference key changes. Requires the source to provide a before image. |
 | `Embed.embed` | array<`Embed`> | no | — | — | Further children embedded beneath this one, forming a nested tree. |
+| `Embed.rollup` | object | no | — | — | Fields computed over this embed's live elements and written on its parent, keyed by field name. Allowed on array and rollup embeds; a rollup embed must declare at least one. |
+| `Embed.orOn` | array<object> | no | — | — | Further ways to match the child row, each mapping child fields to parent fields like on. They are tried in order after on, and the first one that matches a live row supplies the child. Only for an embed that points at one shared row (many to one). |
+| `RollupField.count` | value | no | — | — | Counts elements: true counts every element that passes the filter, an expression counts its non-null values. |
+| `RollupField.count_distinct` | string | no | — | — | Counts the distinct non-null values of an expression. |
+| `RollupField.sum` | string | no | — | — | Sums a numeric expression. Integer and decimal sums are exact or refused with a code. |
+| `RollupField.avg` | string | no | — | — | Averages a numeric expression. An integer or decimal argument gives a decimal rounded half-even. |
+| `RollupField.min` | string | no | — | — | The smallest value of a numeric, string or temporal expression. |
+| `RollupField.max` | string | no | — | — | The largest value of a numeric, string or temporal expression. |
+| `RollupField.first` | `RollupPick` | no | — | — | The value of the element with the smallest ordering. |
+| `RollupField.last` | `RollupPick` | no | — | — | The value of the element with the greatest ordering. |
+| `RollupField.filter` | string | no | — | — | A predicate: an element contributes to this field only while it holds. |
+| `RollupField.type` | `RollupResultType` | no | — | `int64`, `decimal`, `double` | Target numeric type. int64 and decimal convert exactly and refuse rounding, truncation, or overflow; explicit double uses floating-point conversion and can round large integers or high-precision decimals. |
+| `RollupField.default` | value | no | — | — | The value rendered when no element contributes. It never replaces the null a missing reference gives. |
+| `RollupPick.value` | string | yes | — | — | The value read from the chosen element: a $column or an =expression. |
+| `RollupPick.by` | string or array<string> | yes | — | — | The ordering: one $column or =expression, or a list compared left to right where a later entry only breaks ties of the earlier ones. An element whose ordering has a null is not a candidate. |
+| `TransformBody.Aggregate.type` | constant | yes | — | `aggregate` | Transform type discriminator. |
+| `TransformBody.Aggregate.key` | array<string> | no | — | — | The columns that identify one input row. Absent uses the input's primary key; required when the input has none. |
+| `TransformBody.Aggregate.where` | string | no | — | — | A predicate over the input row: a row that fails it belongs to no group, and a row that stops passing it leaves its group. |
+| `TransformBody.Aggregate.groupBy` | object | no | — | — | Output key fields by name, each a $column or an =expression over the input row; declared order is the order of the output key. Absent or empty gives one group holding every row. |
+| `TransformBody.Aggregate.fields` | object | yes | — | — | Output fields by name, each one function over the group's rows. |
 | `TransformBody.Join.type` | constant | yes | — | `join` | Transform type discriminator. |
 | `TransformBody.Join.engine` | `JoinEngine` | yes | — | `builtin` | The engine that runs the join. |
 | `TransformBody.Join.sql` | string | yes | — | — | The SQL query that produces the joined wide table. |
@@ -212,7 +238,7 @@ execution boundary, see
 
 | Type | Shape | Required | Default | Accepted values | Description |
 |---|---|---|---|---|---|
-| `SourceRef` | string or `SourceRef.Spec` | — | — | — | A source this pipeline reads from: a bare source id, or an object carrying its srs switch. |
+| `SourceRef` | string or `SourceRef.Spec` | — | — | — | A source this pipeline reads from: a bare source id or a reference with local settings. |
 | `TableRef` | string or `TableRef.Spec` | — | — | — | A table selected from the source: a bare name, a regex pattern, or an object with per-table configuration. |
 | `FromClause` | array<`FromRef`> or object | — | — | — | The upstream wiring of a transform step: either a list of references for streaming steps, or a map of named upstreams for nest and join. A join's map names one source table per alias - never another step, and never a /…/ pattern. |
 | `FromRef` | string | — | — | — | An upstream reference: either a literal token (step id, table name, or source_id.table) or a /…/ regex matching multiple upstreams. |
@@ -224,11 +250,10 @@ execution boundary, see
 Field and table names follow standard SQL naming identifiers. When writing to document stores (such as MongoDB):
 
 - **Dots in column names**: A column name containing a dot (such as `price.usd`) is written as a literal dotted field key. In document stores like MongoDB, querying by path interprets the dot as navigation into a nested document, which will not match literal dotted keys unless explicitly escaped. Furthermore, MongoDB indexes cannot be created on keys containing literal dots.
-- **Apply-time advisory**: When applying a pipeline that maps dotted column names to a document-store sink, tapstate reports an advisory diagnostic `schema.column-name-reads-as-a-path` (Severity: WARNING). This warning does not refuse the pipeline or block execution, but alerts you to the querying and indexing limitation. If you plan to query or index the field, rename the column at the source or use a `map` transform step to alias the dot to an underscore (for example, `price_usd`) before writing to the target.
+- **Apply-time advisory**: When applying a pipeline that maps dotted column names to a document-store sink, tapstate reports an advisory diagnostic `TS0270001` (Severity: WARNING). This warning does not refuse the pipeline or block execution, but alerts you to the querying and indexing limitation. If you plan to query or index the field, rename the column at the source or use a `map` transform step to alias the dot to an underscore (for example, `price_usd`) before writing to the target.
 
 ## Runtime boundary
 
-Schema acceptance does not prove that a connector artifact is installed or that
-the current runtime executes every declared transform, view, or serve surface.
-See the [resource grammar](/docs/reference/dsl-grammar) for the current preview
-execution boundary.
+Schema acceptance checks the YAML resource contract only. Confirm connector
+availability and runtime support for each transform, view, or serve surface in
+[Resource grammar](/docs/reference/dsl-grammar).

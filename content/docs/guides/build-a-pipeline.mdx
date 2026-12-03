@@ -33,7 +33,7 @@ can configure every stage and verify live inserts, updates, and deletes.
 <Tab value="Self-hosted">
 
 - Sign in to your [initialized server](/docs/guides/bootstrap-and-auth#initialize-storage) and use its default `views` target wherever this guide shows `atlas-store`.
-- Allow your server host to reach each source database. Note that built-in **Tapstate AI** is Cloud-only; for local `.tap.yml` or AI-agent authoring, see [Self-hosting](/docs/self-hosted#web-interface-in-self-hosted-deployments) and [MCP integration](/docs/reference/mcp).
+- Allow your server host to reach each source database. Built-in **Tapstate AI** is available in **Pipeline builder** on both Cloud and self-hosted deployments; for local `.tap.yml` or external AI-agent authoring, see [Self-hosting](/docs/self-hosted#web-interface-in-self-hosted-deployments) and [MCP integration](/docs/reference/mcp).
 
 </Tab>
 </Tabs>
@@ -120,9 +120,9 @@ In **Pipelines**, select **Create pipeline** to open the creation dialog:
 [![Create a pipeline dialog showing Pipeline builder and Build with DAG Designer modes](/images/cloud/create-pipeline-modes.png)](/images/cloud/create-pipeline-modes.png)
 
 Inside **Pipeline builder**, you can configure the cards manually or ask
-**Tapstate AI** (Cloud) to draft or refine the pipeline using **Describe the
-pipeline you want to build**, the `✨` assistant icons, or the right-hand
-**Tapstate AI** tab (see [Build with AI](#build-with-ai)).
+**Tapstate AI** to draft or refine the pipeline using **Describe the pipeline
+you want to build**, the `✨` assistant icons, or the right-hand **Tapstate
+AI** tab (see [Build with AI](#build-with-ai)).
 
 [![Pipeline builder workspace showing Input Table, Add Related Table, Transform, MongoDB Atlas destination, and Tapstate AI panel](/images/cloud/pipeline-builder-canvas.png)](/images/cloud/pipeline-builder-canvas.png)
 
@@ -213,8 +213,9 @@ Check both the initial documents and live changes.
 1. Confirm **Monitoring** shows initial load complete (**Sync healthy** with no
    unexpected `nestDeadLettered` errors under **All metrics**) and **Logs** has
    no unresolved failures.
-2. Open **Views** > your output collection > **Documents**, or open the physical
-   collection shown under **Stored in** directly in Atlas.
+2. Open **Views** directly from the pipeline sidebar (or navigate to **Views** >
+   your output collection > **Documents**), or open the physical collection
+   shown under **Stored in** directly in MongoDB or Atlas.
 3. For direct 1:1 source-to-destination pipelines without transforms or related
    tables, run automated comparisons in
    [Data validation](/docs/guides/validate-pipeline-data).
@@ -274,11 +275,29 @@ also want to end the Cluster subscription.
 
 ### Build with AI
 
-**Tapstate AI** is built into **Pipeline builder** in Cloud (not **DAG Designer**
-or the locked **Order 360 demo**; for local agents on self-hosted servers, use
-[MCP integration](/docs/reference/mcp)). Using discovered MySQL or PostgreSQL
-schemas, it drafts or updates replication, transform, or assembly pipelines for
-review before anything changes.
+**Tapstate AI** is built into **Pipeline builder** in both Cloud and
+self-hosted deployments (not **DAG Designer** or the locked **Order 360 demo**;
+for external AI agents on self-hosted servers, see
+[MCP integration](/docs/reference/mcp)). Using discovered source schemas, it
+drafts or updates replication, transform, or assembly pipelines for review
+before applying changes.
+
+<Tabs items={["Cloud", "Self-hosted"]} groupId="deployment" persist label="Deployment">
+<Tab value="Cloud">
+
+Provider settings are scoped to your Cluster. If a managed provider is enabled
+on your Cluster, workspace AI managers can switch between it and an
+OpenAI-compatible API key in the **Tapstate AI** settings.
+
+</Tab>
+<Tab value="Self-hosted">
+
+Administrators configure a shared OpenAI-compatible provider for the server.
+API keys are stored encrypted in the server's **Configuration** database and
+are never returned to the browser.
+
+</Tab>
+</Tabs>
 
 <Aside type="note" title="Data boundary and draft state">
   Prompts, the current draft, and included table schemas are sent to your
@@ -286,18 +305,23 @@ review before anything changes.
   connection strings, or customer data (see
   [AI provider data](/docs/manage/data-responsibilities#ai-provider-data)).
   Active pipelines open read-only in **Monitoring**; stop a running pipeline
-  first to edit its draft in **Build** (if **Tapstate AI** is not shown in your
-  Cluster, [contact support](/docs/manage/billing#get-help)).
+  first to edit its draft in **Build**.
 </Aside>
 
 1. **Connect an AI provider:** In **Pipeline builder**, open the **Tapstate AI**
-   tab and select **Add API key**. Enter your **API key**, **Model ID**, and
-   OpenAI-compatible **API base URL** (such as `https://api.openai.com/v1`),
-   select **Check connection** to test reachability, then select **Save
-   provider**. Keys are stored server-side and are never saved in browser
-   storage or returned to the panel.
+   tab and select **Add API key**.
+   - Enter your **API key** and OpenAI-compatible **API base URL** (replace the
+     prefilled default endpoint if you use another compatible provider, for
+     example `https://ai.example.com/v1`).
+   - Choose the **API protocol** supported by your endpoint: **Chat Completions**
+     or **Responses API**.
+   - Search available models discovered from the endpoint or enter a model ID
+     directly.
+   - Select **Check connection** to verify reachability, then select **Save
+     provider**. Keys are stored server-side and are never saved in browser
+     storage or returned to the panel.
 
-   [![Configure AI provider modal with API key, Model ID, API base URL, Check connection, and Save provider](/images/cloud/configure-ai-provider.png)](/images/cloud/configure-ai-provider.png)
+   [![Configure AI provider modal showing API key, API base URL, API protocol selector with Chat Completions and Responses API, and model search](/images/cloud/configure-ai-provider.png)](/images/cloud/configure-ai-provider.png)
 
 2. **Prompt inside the builder:** Use **Describe the pipeline you want to
    build** on **Select Input Table**, select `✨` on **Add Related Table** or
@@ -331,6 +355,8 @@ mapping multiple tables in one canvas.
   - **Nest:** Assemble related parent and child tables into nested objects, arrays, or flattened fields.
   - **Unwind:** Expand array elements into separate output records.
   - **JavaScript:** Run custom JavaScript logic to reshape or enrich records.
+  To configure `aggregate` steps or `nest` rollup fields, author the pipeline in
+  YAML (see [Transform reference](/docs/reference/transforms)).
 - **Destination settings:** Select the destination node and configure
   **Destination** (your default `atlas-store` destination in Cloud, or
   `Views · tapstate_views` in self-hosted setups as shown above), **Table

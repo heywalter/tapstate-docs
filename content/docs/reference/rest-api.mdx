@@ -24,11 +24,11 @@ Cloud organization, subscription, and Cluster-provisioning actions on
 stabilizing a Cluster's outbound address) and are not part of the Cluster
 runtime contract below.
 
-Several Cluster endpoints below—including three-layer storage operations, data
-validation, alert management, start checks, and whole-pipeline deletion—serve
-Cloud and v0.8 self-hosted runtimes and are unavailable in v0.7 self-hosted
-builds. Check the deployment notes in each section rather than assuming a v0.7
-server exposes every route. Use REST for integrations that handle
+Several Cluster endpoints below (including three-layer storage operations,
+Connector Center, data validation, alert management, start checks, retry
+settings, and whole-pipeline deletion) serve Cloud and three-layer self-hosted
+runtimes and are unavailable on legacy v0.7 single-store servers. Check the
+deployment notes in each section. Use REST for integrations that handle
 authentication, coded errors, and contract changes.
 
 ## Base URLs and authentication
@@ -41,7 +41,7 @@ Public endpoints and sign-in endpoints:
 | `GET` | `/version` | Report the server release and its versioned contracts. |
 | `GET` | `/.well-known/tapstate` | Read issuer, cluster identity, API version, and self-hosted authentication modes before presenting a cached credential. In Cloud, authenticate with the managed browser session rather than selecting a mode from `supportedAuthModes`. |
 | `GET` | `/connector-icons/{id}` | Read icon bytes for a registered connector; returns 404 if unavailable. |
-| `POST` | `/auth/bootstrap` | First-administrator bootstrap from loopback for the v0.7 self-hosted layout; v0.8 three-layer installations use `/installation/first-admin` on the dedicated management channel. |
+| `POST` | `/auth/bootstrap` | Legacy loopback first-administrator bootstrap for v0.7 single-store servers; three-layer installations use `/installation/first-admin` on the dedicated management channel. |
 | `POST` | `/auth/login` | Exchange username/password for a short-lived bearer token; it can also create a revocable user session. |
 
 ### Read the server version
@@ -55,17 +55,17 @@ curl -sS http://127.0.0.1:8080/version
 
 ```json
 {
-  "version": "0.8.0",
+  "version": "0.9.0",
   "dslVersions": ["tapstate/v1"],
-  "dataVersion": 3
+  "dataVersion": 4
 }
 ```
 
 `version` identifies the server release. `dslVersions` lists the accepted
-authoring grammars, and `dataVersion` identifies the control-store schema.
-The example shows a v0.8.0 three-layer Configuration store (v0.7 single-store
-deployments report `dataVersion: 12`). Use the reported values
-when checking an upgrade; installing a newer CLI does not change them.
+authoring grammars, and `dataVersion` identifies the Configuration store schema
+(`4` on v0.9.0 with first-clearing-Stop enabled; v0.8 uses `3` and v0.7
+single-store deployments report `12`). Check these values after an upgrade;
+installing a newer CLI does not change them.
 
 Use `/healthz` for process/engine liveness. An engine lost to out-of-memory
 returns `503` with `broken`. A `200` response does not verify source, target, or
@@ -154,8 +154,8 @@ and returns HTTP `204`.
 
 ### Self-hosted browser sessions
 
-Starting with v0.8, the bundled web application uses these same-origin endpoints
-for local accounts. They are separate from the CLI user-session endpoints and
+The bundled web application uses these same-origin endpoints for local
+self-hosted accounts. They are separate from the CLI user-session endpoints and
 are unavailable in Cloud mode.
 
 | Method | Path | Result |
@@ -265,14 +265,14 @@ satisfy a missing reference in an otherwise incomplete draft workspace.
 
 The validate endpoint returns a validation report. HTTP `200` can contain
 `valid: false` and entries in `diagnostics`; check `valid` before treating the
-workspace as accepted. For example, a v0.6 View that still includes `schema`
-reports `dsl.unknown-field` in that list.
+workspace as accepted. For example, a View that includes an unsupported `schema`
+field reports `TS0010002` in that list.
 
-Apply can return `dsl.upsert-needs-key` after source discovery. Its `params`
-identify the affected `source`, `table`, and resource `path`. Select a source
-table with a discovered primary key, or use `append` only for insert-only
-delivery. A unique index, target-side key, or `tables[].pk` does not satisfy the
-current runtime check.
+Apply can return `TS0010023` after source discovery when a selected table
+written with `upsert` has no discovered primary key. Its `params` identify the
+affected `source`, `table`, and resource `path`. Select a source table with a
+discovered primary key, or use `append` only for insert-only delivery. A unique
+index, target-side key, or `tables[].pk` does not satisfy this runtime check.
 
 ### Preview pipeline data
 
@@ -303,6 +303,13 @@ without sample reads, use `draft:preview` below.
 
 | Method | Path | Purpose |
 |---|---|---|
+| `GET` | `/api/system/pdk-version` | Read the server's PDK host dependency manifest used for connector compatibility checks. |
+| `GET` | `/api/connector-center` | List supported connectors, installed versions, and available published updates. |
+| `GET` | `/api/connector-center/{id}/versions/{sha256}/usages` | List Pipelines and shared captures pinned to one connector artifact (`search`, `page`, `pageSize` 1–100). |
+| `POST` | `/api/connector-center:refresh` | Refresh available published connector metadata from configured repositories. |
+| `POST` | `/api/connector-center/{id}:download` | Download and hot-install a supported connector artifact without restarting (optional `sha256` pin). |
+| `GET` | `/api/connector-center/operations/{operationId}` | Poll the status and diagnostics of a Connector Center download or upload operation. |
+| `POST` | `/api/connector-center:upload` | Upload a raw connector JAR (`application/java-archive` or `application/octet-stream`; optional `connectorId`). |
 | `POST` | `/api/connectors:register` | Register a base64-encoded connector JAR. |
 | `GET` | `/api/connectors` | List the bundled and registered online catalog. |
 | `GET` | `/api/connectors/{id}/icon` | Read the registered connector icon, or 404 if unavailable. |
@@ -312,7 +319,12 @@ without sample reads, use `draft:preview` below.
 | `POST` | `/api/connections:discover-schema` | Run and store source discovery synchronously. |
 | `GET` | `/api/connections/{id}/schema` | Read the latest stored discovered model. |
 
-Use `tapstate register` instead of manually base64-encoding large JARs when possible.
+Connector Center installs supported connectors live without restarting the
+server. Active Pipelines and shared captures stay pinned to the artifact SHA-256
+they started with across restarts until explicitly started again. Unsupported
+connector IDs are refused with `TS0060008`. Use `tapstate register` or
+`POST /api/connector-center:upload` instead of manually base64-encoding large
+JARs when possible.
 
 Connection test request:
 
@@ -391,8 +403,8 @@ client needs source-specific draft and `ETag` workflows.
 ## Data validation
 
 These `/api/validation:*` and `/api/pipelines/{pipeline}/validation-tasks/**`
-endpoints serve Cloud and v0.8 self-hosted runtimes and are unavailable in v0.7
-self-hosted builds. For the Web workflow, see
+endpoints serve Cloud and three-layer self-hosted runtimes (unavailable on v0.7
+single-store servers). For the Web workflow, see
 [Validate pipeline data](/docs/guides/validate-pipeline-data).
 
 Validation tasks are separate from pipeline execution and alert detection.
@@ -443,11 +455,11 @@ the same paging bounds. A missing report returns `404`.
 
 ## Alerts and notifications
 
-These `/api/alerts/**` endpoints inspect and manage alerts on Cloud and v0.8
-self-hosted deployments; they are unavailable in v0.7 self-hosted builds. Every
+These `/api/alerts/**` endpoints inspect and manage alerts on Cloud and
+three-layer self-hosted deployments (unavailable on v0.7 servers). Every
 request is a JSON object, including reads with `{}`. Responses use
 `Cache-Control: no-store`; request bodies are limited to 64 KiB. The server
-establishes Cluster scope from the authenticated session.
+derives Cluster scope from the authenticated session.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -471,8 +483,8 @@ establishes Cluster scope from the authenticated session.
 
 Use `catalog` before building a configuration client. It reports type IDs,
 versions, supported resource kinds, parameter defaults and bounds, and whether
-the relevant input is connected. An available type does not prove that its
-input is currently healthy.
+the relevant input is connected (check active alerts and metrics separately to
+assess input health).
 
 For example, send this body to `/api/alerts/center`:
 
@@ -507,11 +519,11 @@ new record and the returned revision for updates. Retire an existing record
 with `kind`, `id`, and its current `etag`. The revision is a JSON field, not an
 HTTP `If-Match` header. Reload and review conflicts before retrying.
 
-Rules and silences are available in both Cloud and v0.8 self-hosted
-deployments. `SUBSCRIPTION` and `RECEIVER` configuration is self-hosted only;
-Cloud sends through its managed event service and organization policy. Do not
-infer that an accepted Cloud event has reached a recipient. Direct local
-notification sending is unavailable in Cloud-managed Clusters.
+Rules and silences are available in both Cloud and self-hosted deployments.
+`SUBSCRIPTION` and `RECEIVER` configuration is self-hosted only; Cloud sends
+persistent fault notifications through its managed email service (after a
+60-second initial delay) and organization policy. Direct local notification
+sending is unavailable in Cloud Clusters.
 
 Self-hosted receiver tests accept a caller-generated `commandId`, a
 `candidateId`, and the current `form` (plus `existingId` and `etag` when testing
@@ -528,11 +540,10 @@ For the configuration fields and interactive sequence, use
 
 `GET /auth/storage-entry` returns anonymous navigation hints in both Cloud and
 self-hosted deployments without granting storage access. The `/api/storage/**`
-and `/api/configuration/**` endpoints in this section serve the three-layer
-runtime on Cloud and v0.8 self-hosted servers and are unavailable in v0.7
-self-hosted builds. They do not migrate an older metadata layout or rebind a
-running installation to different databases. For the interactive procedures, see
-[Cluster storage setup](/docs/quickstart#2-connect-storage) and
+and `/api/configuration/**` endpoints serve the three-layer runtime on Cloud
+and self-hosted servers. They do not migrate an older metadata layout or rebind
+a running installation to different databases. For the interactive procedures,
+see [Cluster storage setup](/docs/quickstart#2-connect-storage) and
 [self-hosted storage initialization](/docs/guides/bootstrap-and-auth#initialize-storage).
 
 | Method | Path | Purpose |
@@ -561,16 +572,16 @@ installation authorization.
 
 `POST /installation/first-admin` accepts only `username` and `password` in its
 JSON body on the dedicated management channel and returns HTTP `200` with
-`{"phase": "COMPLETE", "next": "login"}`. The ordinary server listener rejects
-it with `control.bootstrap-forbidden`.
+`{"phase": "COMPLETE", "next": "login"}`. Non-loopback callers receive
+`TS0210017`, and requests after an admin exists receive `TS0210018`.
 
 ### Test and save storage
 
 Read storage status first. Retain its `operationId` and `setupGeneration`; send
 the latter as `generation` in test and commit requests. In Cloud, `candidate`
 contains `cache` and `master` while Configuration comes from the deployment; on
-v0.8 self-hosted installations, `candidate` contains `configuration`, `cache`,
-and `master`.
+self-hosted three-layer installations, `candidate` contains `configuration`,
+`cache`, and `master`.
 
 Each connection contains `kind` (`MONGODB` or `ATLAS`), `uri`, and `database`.
 An optional `caPem` supplies a supported custom CA bundle, up to 64 KiB.
@@ -633,9 +644,9 @@ reported recovery condition. Optional `operationId` and `previousOperationId`
 preserve an existing operation or its reported predecessor.
 
 Confirmation requires the returned `operationId`, `planHash`, `controlRevision`,
-and `confirmed: true`. A stale plan must be inspected again. Query recovery
-status with the original ID; `UNKNOWN` does not establish a successful or
-uncommitted result.
+and `confirmed: true`. Re-inspect a stale plan before retrying. Query recovery
+status with the original ID, and treat `UNKNOWN` as unconfirmed rather than
+succeeded or rolled back.
 
 Isolate old writers before recovery. Whole-cache recovery leaves affected
 pipelines stopped and requires separate full-rebuild confirmation for each.
@@ -673,6 +684,7 @@ recovery authorization.
 | `POST` | `/api/sample-sources/installations` | Start a background installation for selected sample IDs. |
 | `GET` | `/api/sample-sources/installations/{jobId}` | Read the initiating user's installation progress. |
 | `POST` | `/api/state-store` | Test and save a user-supplied MongoDB Atlas State Store connection; Cloud only. |
+| `POST` | `/api/state-store/{id}/connection-uri` | Audited retrieval of the MongoDB connection URI for the bound default Application data Store (`atlas-store` or `views`); returns `{"uri": "..."}` with `Cache-Control: no-store`. |
 | `GET` | `/api/views` | List collections maintained by pipelines. |
 
 To install selected samples, send `{"ids":["<available-sample-id>"]}`. Select
@@ -690,6 +702,12 @@ self-hosted mode. Three-layer installations use the storage operations above;
 their setup creates the default target from the bound Application data database.
 Do not use this endpoint to change that binding or to create a second default
 target.
+
+`POST /api/state-store/{id}/connection-uri` returns the bound Application data
+Store's MongoDB connection URI (`{"uri": "..."}`) with `Cache-Control: no-store`
+and records an audit event. It requires a human workload-write session in Cloud
+or a human administrator session on self-hosted servers; machine tokens and
+generic Source reads cannot reveal stored connection credentials.
 
 ### Locate a materialized collection
 
@@ -799,8 +817,7 @@ database-native operators and arbitrary nested Boolean groups.
 
 Use `asc` or `desc` for `sort.dir`. A literal dotted field name must escape the
 dot in the JSON value, for example `"price\\.usd"`. Such a field can be
-filtered but cannot be sorted; the server returns
-`data-browser.unorderable-field`.
+filtered but cannot be sorted; the server returns `TS0390003`.
 
 `find` is a one-shot preview, not a paginated query. The default is 10 rows and
 the maximum is 200. The response includes `rows`, `approximateTotal`, and
@@ -809,8 +826,7 @@ be unavailable for a filtered read.
 
 In this preview, row previews are available only for sources that use the
 `mongodb` connector. Collection listing and statistics can still be available
-for other connectors. A row read against another connector returns
-`data-browser.connector-not-browsable`.
+for other connectors. A row read against another connector returns `TS0390004`.
 
 ### Stream collection changes
 
@@ -829,8 +845,8 @@ or `after` row.
 The stream is supported only for MongoDB sources in this preview. It reports
 changes as they reach the store, so rapid intermediate updates might not appear
 as separate messages. A stream with no displayed change for 10 minutes closes
-with `data-browser.follow-idle`; a deleted source or a connector stream failure
-also ends the connection with a coded reason.
+with `TS0390007`; a deleted source or a connector stream failure also ends the
+connection with a coded reason.
 
 ## Machine-token endpoints
 
@@ -876,8 +892,7 @@ effect immediately.
 ## Pipeline lifecycle endpoints
 
 `GET /api/pipelines/{id}/start-checks` and `DELETE /api/pipelines/{id}` serve
-Cloud and v0.8 self-hosted runtimes and are not available in v0.7 self-hosted
-builds.
+Cloud and three-layer self-hosted runtimes.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -899,20 +914,18 @@ applied artifact and its draft first, then supply:
 
 The server checks both expectations before removal. A running pipeline is
 refused; stop it first and confirm its state. A changed draft reports
-`pipeline-draft.revision-conflict`, and a missing or malformed draft precondition
-reports `pipeline-draft.precondition-required`.
+`TS0250004`, and a missing or malformed draft precondition reports `TS0250003`.
 
 Deletion coordinates artifact cleanup and draft removal. If a concurrent draft
-write or cleanup failure leaves residue, the server reports
-`artifact.reclaim-incomplete` with the remaining resources. Re-read the artifact
-and draft before deciding what to retry; do not treat this error as either full
-success or proof that nothing changed. Use the separate draft endpoint when
-you intend only to discard unpublished edits.
+write or cleanup failure leaves residue, the server reports `TS0240006` with
+the remaining resources. Re-read the artifact and draft before deciding what to
+retry. Use the separate draft endpoint when you intend only to discard
+unpublished edits.
 
 ### Answer start checks
 
-This contract describes start checks on Cloud and v0.8 self-hosted servers. Use
-the original report and resource revision when answering a finding.
+Use the original start-check report and resource revision when answering a
+finding.
 
 A start requiring a choice or blocked by a finding returns HTTP `409` with the
 usual `code`, `params`, and `message`, plus `startChecks`. The report includes
@@ -944,8 +957,9 @@ element as well as authorizing removal of the target rows before full load.
 Definition changes are validated, audited, and synchronized with the Web draft.
 The read-only report itself writes neither desired state nor target data.
 
-See [Start checks](/docs/guides/build-a-pipeline#review-start-checks) for load-policy and
-shared-definition rules. `lifecycle.pipeline-not-runnable` returns `409`.
+See [Start checks](/docs/guides/build-a-pipeline#review-start-checks) for
+load-policy and shared-definition rules. An incomplete draft that cannot run
+returns HTTP `409` (`TS0280004`).
 
 Read the
 [completed-snapshot restart limitation](/docs/guides/apply-and-run#completed-snapshot-loads)
@@ -963,7 +977,7 @@ Stopping a pipeline requires a JSON body stating whether to clear internal check
 
 - Set `purgeState` to `false` to keep checkpoints and operator state intact so a future start resumes where it left off.
 - Set `purgeState` to `true` to purge this pipeline's checkpoint position and operator state so the next start has no position to carry on from (on a dedicated source connection, this restarts from the source beginning; on a shared mining chain where other pipelines are running, shared chain state and initial-load records are preserved while this pipeline starts fresh).
-- Omitting the body or `purgeState` returns HTTP `400` with code `lifecycle.purge-state-not-stated`.
+- Omitting the body or `purgeState` returns HTTP `400` (`TS0280003`).
 
 Each lifecycle response returns desired state:
 
@@ -975,7 +989,8 @@ Each lifecycle response returns desired state:
 }
 ```
 
-The response proves that the intent was accepted. Read observed status and destination data before reporting execution success.
+The response records the accepted intent. Read observed status and destination
+data to verify execution.
 
 ## Pipeline layout endpoints
 
@@ -1004,7 +1019,7 @@ Example layout document:
 ```
 
 - **Path identity**: The request body omits the pipeline ID; the URL path owns resource identity.
-- **Diagnostics**: Returns `200 OK` with the saved layout view. If `{id}` does not exist, returns HTTP `404` (`pipeline.not-found`).
+- **Diagnostics**: Returns `200 OK` with the saved layout view. If `{id}` does not exist, returns HTTP `404` (`TS0230002`).
 
 ## Pipeline definition endpoints
 
@@ -1012,14 +1027,22 @@ Create or replace complete pipeline resource definitions:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/pipelines` | List the unified catalog, including draft-only pipelines; accepts optional `offset` and `limit`. |
+| `GET` | `/api/pipelines` | List the unified catalog, including draft-only pipelines, `stopState`, and optional `syncLag`; accepts optional `offset` and `limit`. |
+| `GET` | `/api/pipelines:id-availability` | Check whether a candidate Pipeline ID (`?id=<id>`) is available without reserving it; returns `{"available": true\|false}` with `Cache-Control: no-store`. |
 | `GET` | `/api/pipelines:artifacts` | List artifact-backed pipeline views; accepts optional `offset` and `limit`. |
 | `GET` | `/api/pipelines/{id}` | Read one structured pipeline view and its `ETag`. |
 | `POST` | `/api/pipelines` | Create a pipeline resource. Returns `201 Created` with `ETag`. |
 | `PUT` | `/api/pipelines/{id}` | Replace a pipeline definition. Requires optimistic concurrency control with `If-Match`. |
 
-- **Concurrency control**: `PUT /api/pipelines/{id}` enforces optimistic concurrency control using the `If-Match` header. Pass the quoted SHA-256 ETag from `GET` (e.g. `If-Match: "<hash>"`). Omitting or misformatting `If-Match` returns HTTP `428` (`pipeline.precondition-required`). If the ETag does not match the server's current stored hash, the request returns HTTP `412` (`pipeline.version-conflict`).
-- **Duplicate ID rejection**: `POST /api/pipelines` returns HTTP `409` (`pipeline.already-exists`) if `{id}` is already registered.
+Each running item in `GET /api/pipelines` can carry an optional `syncLag`
+object (`state: "BEHIND" | "UNKNOWN"`, `lowerBoundMillis`, `observedAt`).
+`BEHIND` reports the age of the oldest queued or in-flight CDC write waiting at
+a sink (a lower bound that expires after 60 seconds); `UNKNOWN` covers missing
+or expired samples or an empty sink queue. Stopped items can include
+`stopState` (`CLEARING`, `RETAINED`, or `CLEARED`).
+
+- **Concurrency control**: `PUT /api/pipelines/{id}` enforces optimistic concurrency control using the `If-Match` header. Pass the quoted SHA-256 ETag from `GET` (for example, `If-Match: "<hash>"`). Omitting or misformatting `If-Match` returns HTTP `428` (`TS0230004`). If the ETag does not match the server's current stored hash, the request returns HTTP `412` (`TS0230005`).
+- **Duplicate ID rejection**: `POST /api/pipelines` returns HTTP `409` (`TS0230001`) if `{id}` is already registered.
 
 ## Pipeline draft endpoints
 
@@ -1044,8 +1067,7 @@ server owns revision increments, timestamps, and `updatedBy`.
 Draft `ETag` values are quoted positive integer revisions, such as `"3"`.
 They differ from artifact SHA-256 hashes. Copy the draft's current `ETag` into
 `If-Match` for replacement or deletion. Missing or malformed preconditions
-return `428` (`pipeline-draft.precondition-required`); a changed revision
-returns `412` (`pipeline-draft.revision-conflict`).
+return `428` (`TS0250003`); a changed revision returns `412` (`TS0250004`).
 
 `draft:preview` with no body compiles the current saved revision. A body can
 specify `revision`, and optionally `candidate` containing an unsaved draft.
@@ -1053,34 +1075,37 @@ It returns `artifact` and `dsl`, without applying resources or reading data.
 
 Publish with `{"revision":3,"artifactHash":"<current-artifact-hash>"}`.
 For a new pipeline, the hash can be `null`. A changed underlying artifact
-returns `409` (`pipeline-draft.artifact-conflict`); review the newer artifact
-before rebasing with an explicit `revision` and `artifactHash` (string or
-`null`). Rebase preserves the draft edits; it does not merge them automatically.
-Publishing does not start or restart the pipeline. Discarding a draft does
-not delete its published artifact.
+returns `409` (`TS0250007`); review the newer artifact before rebasing with an
+explicit `revision` and `artifactHash` (string or `null`). Rebase preserves the
+draft edits; it does not merge them automatically. Publishing does not start or
+restart the pipeline. Discarding a draft does not delete its published artifact.
 
-## Cloud assistant endpoints
+<span id="cloud-assistant-endpoints" aria-hidden="true" />
 
-These endpoints require a valid Cloud session cookie. Provider
-settings are scoped to the current organization and Cluster. Self-hosted
-authentication does not enable these endpoints. For the bundled Web workflow,
-see [Build with AI](/docs/guides/build-a-pipeline#build-with-ai). API clients must
-handle the stream, review, and draft updates explicitly.
+## AI assistant endpoints
+
+These endpoints configure **Tapstate AI** and drive Pipeline Builder assistant
+requests on both Cloud Clusters (scoped to organization and Cluster) and
+self-hosted servers (one shared provider encrypted in Configuration). For the
+interactive setup, see [Build with AI](/docs/guides/build-a-pipeline#build-with-ai).
+API clients handle the stream, review, and draft updates explicitly.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/ai-provider-settings` | Read `configured`, `providerId`, `baseUrl`, and `model`; never returns the API key. |
-| `PUT` | `/api/ai-provider-settings` | Save or replace provider settings for this organization and Cluster. |
-| `DELETE` | `/api/ai-provider-settings` | Remove this scope's saved provider settings. |
-| `POST` | `/api/ai-provider-settings:check` | Check provider access; a successful result is `{"ok":true}` and does not save the settings. |
+| `GET` | `/api/ai-provider-settings` | Read `configured`, `providerId`, `baseUrl`, `model`, and (on Cloud when managed AI is enabled) `mode`, `byokConfigured`, `managedAvailable`, `managedModel`, and `canManage`; never returns the API key. |
+| `PUT` | `/api/ai-provider-settings` | Save or replace provider settings (`openai-compatible` or `openai-responses`). |
+| `DELETE` | `/api/ai-provider-settings` | Remove saved provider settings. |
+| `POST` | `/api/ai-provider-settings:check` | Check provider access without saving credentials; returns `{"ok":true}` on success. |
+| `POST` | `/api/ai-provider-settings:models` | Discover model IDs from the target provider server-side without saving credentials; returns `{"models":[...]}`. |
+| `POST` | `/api/ai-provider-settings:select` | Cloud only: switch active provider mode between `{"mode":"managed"}` and `{"mode":"byok"}` when a managed provider is enabled on the Cluster (requires workspace AI manager). |
 | `POST` | `/api/pipelines/{id}/draft:assistant` | Stream a response and any validated proposal as `text/event-stream`. |
 | `POST` | `/api/pipelines/{id}/draft:assistant-validate` | Validate a candidate against a saved draft revision without saving or starting it. |
 
-Provider inputs are `providerId: "openai-compatible"`, an allowed HTTPS
-`baseUrl`, `model`, and `apiKey`. A blank key can reuse this scope's stored key
-only for the same provider and endpoint. Changing the endpoint requires a new
-key. Provider checks and generation contact the configured external service;
-confirm your organization's data and provider policies before sending prompts.
+Provider settings accept `providerId: "openai-compatible"` (Chat Completions)
+or `"openai-responses"` (Responses API), an allowed HTTPS `baseUrl`, `model`,
+and `apiKey`. A blank key reuses the scope's stored key only for the same
+provider and endpoint; changing the endpoint requires a new key. All settings
+responses include `Cache-Control: no-store`.
 
 Generation accepts `revision`, `messages`, and optional `focus`. It uses the
 saved draft and discovered MySQL/PostgreSQL schemas as context. With no input
@@ -1101,6 +1126,38 @@ Validation accepts `revision` and a complete `candidateWizard` object. Inspect
 requires a fresh draft and review. Neither generation nor validation saves the
 proposal, publishes the pipeline, or starts it; the client must separately
 perform the appropriate draft and lifecycle operations.
+
+## Source read retry settings
+
+Running Pipelines automatically retry recoverable source read failures from
+saved progress. Administrators inspect and update retry policy through these
+endpoints (`Cache-Control: no-store`):
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/retry-settings` | Read current global and per-operation (`snapshot-read`, `stream-read`) retry settings and revision. |
+| `PUT` | `/api/retry-settings` | Replace retry settings using the current revision (audited; returns HTTP `409` with `TS0210034` on revision conflict). |
+
+Default settings enable retries (`defaults.enabled: true`) with
+`defaults.intervalMillis: 60000` (60 seconds) and
+`defaults.maxDurationMillis: 28800000` (8 hours). To change settings, first
+`GET /api/retry-settings`, preserve the returned `revision` and untouched
+fields (`defaults` and `operations`), update thresholds for `snapshot-read` or
+`stream-read` under `operations` or set `defaults.enabled: false` to disable
+global automatic source-read retries, and submit the full body with `PUT`.
+
+## Aggregate check and repair endpoints
+
+Inspect or recompute state for a running `aggregate` step:
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/pipelines/{id}/aggregates/{step}:check` | Compare stored aggregate totals with totals recomputed from the step's stored input rows without modifying state. Does not read the upstream source or downstream target. Optional body selects one group or pagination cursor. |
+| `POST` | `/api/pipelines/{id}/aggregates/{step}:repair` | Recompute and re-emit every existing recomputable group in the selected scope (including `clean` groups) from the step's stored input rows (audited). Scope to a single group in the request body when repairing specific keys. |
+
+Both endpoints require a running Pipeline with the named `aggregate` step. An
+empty or omitted request body checks or repairs the first page of groups. These
+operations are not exposed as MCP tools.
 
 ## Pipeline position endpoints
 
@@ -1133,7 +1190,7 @@ Position document shape:
 ```
 
 - **Per-chain granularity**: Positions belong to physical mining chains rather than individual tables. `sharedWith` lists any other pipelines reading the same chain.
-- **Modifications require stopped state**: `PUT /api/pipelines/{id}/position` modifies `resumeFrom.token`. The pipeline and all pipelines sharing its mining chains must be stopped; otherwise, the write is refused with HTTP `409` (`position.write-back-while-live`).
+- **Modifications require stopped state**: `PUT /api/pipelines/{id}/position` modifies `resumeFrom.token`. The pipeline and all pipelines sharing its mining chains must be stopped; otherwise, the write is refused with HTTP `409` (`TS0410001`).
 
 ## Schema evolution and derived schema endpoints
 
@@ -1148,18 +1205,21 @@ Position document shape:
 - `derived`: The current schema worked out from stored discovery models through transforms.
 - `target`: The column layout declared on the destination table.
 
-`POST /api/pipelines/{id}:accept-derived-schema` copies stored source discovery models into the pipeline definition and adopts the derived columns as the baseline for future runs (run source schema discovery first when upstream database structures change). Attempting to accept a derived schema while the pipeline is active is rejected with HTTP `500` (`actuation.schema-sync-while-running`).
+`POST /api/pipelines/{id}:accept-derived-schema` copies stored source discovery models into the pipeline definition and adopts the derived columns as the baseline for future runs (run source schema discovery first when upstream database structures change). Attempting to accept a derived schema while the pipeline is active is rejected with `TS0360027`.
 
 ## Observation endpoints
 
 | Method | Path | Boundary |
 |---|---|---|
-| `GET` | `/api/pipelines/{id}/status` | Lifecycle intent, display phase, and available runtime observation |
-| `GET` | `/api/pipelines/{id}/metrics` | Open metric map, optional `targetAckedPosition`, `positionsNotCollected`, and structured measurement `facts` |
-| `GET` | `/api/pipelines/{id}/metrics/history` | Bounded output-rate and selected-table lag history |
+| `GET` | `/api/pipelines/{id}/status` | Lifecycle intent, `stopState`, display phase, pinned connector versions, and available runtime observation |
+| `GET` | `/api/pipelines/{id}/run-progress` | Live startup, target-confirmed full load, and CDC readiness milestones across cluster members |
+| `GET` | `/api/pipelines/{id}/metrics` | Open metric map, opaque `opaque-v1:<sha256>` position fingerprints, `positionsNotCollected`, and structured `facts` (table series capped at 1,000 named tables) |
+| `GET` | `/api/pipelines/{id}/metrics/history` | Bounded output-rate, optional `cdcDelivery` latency, and selected-table lag history |
 | `GET` | `/api/pipelines/{id}/explain` | Explanation derived from current observation evidence |
 | `GET` | `/api/pipelines/{id}/snapshot` | Legacy per-table snapshot progress and optional current-run `initialLoad` |
-| `GET` | `/api/pipelines/{id}/logs` | Bounded node-local log tail |
+| `GET` | `/api/pipelines/{id}/logs` | Bounded node-local log tail isolated to the Pipeline's current logical lifetime |
+| `GET` | `/api/pipelines/{id}:log-level` | Read the current runtime node-local log threshold (`ERROR`, `WARN`, `INFO`, `DEBUG`, or `TRACE`) |
+| `POST` | `/api/pipelines/{id}:log-level` | Update the runtime node-local log threshold (`{"level": "DEBUG"}`) without restarting the Pipeline |
 
 The status response separates lifecycle intent from runtime evidence:
 
@@ -1168,19 +1228,32 @@ The status response separates lifecycle intent from runtime evidence:
 | `state` | Observed lifecycle state, or `NEW` before the first runtime observation. |
 | `desiredState` | Requested lifecycle intent, when one exists. |
 | `displayState` | Catalog display phase, including `DRAFT`, `NOT_STARTED` (Cloud), and `STARTING`. |
+| `stopState` | Stop cleanup status (`CLEARING`, `RETAINED`, or `CLEARED`) when stopped or clearing. |
 | `hasArtifact` | Whether a published pipeline artifact exists. |
 | `observedState`, `observedAt`, `observedAgeMillis` | Runtime state and its age; omitted before the first observation. |
-| `failure` | Observed failure with `code`, `params`, and `message`; omitted when absent. |
+| `failure` | Observed failure with `code`, `params`, localized `message` and `solution`, and optional `diagnostic`; omitted when absent. |
 | `plan`, `awaitingRebalance` | Execution-plan details and pending placement changes, when available. |
+| `connectorVersions` | Connector artifact SHA-256 versions pinned by the active run. |
 
 A saved draft can have `displayState: "DRAFT"` and `hasArtifact: false`.
 In Cloud, an applied pipeline with catalog state `NEW` has
 `displayState: "NOT_STARTED"`; its runtime `state` remains `NEW` until observed.
 A start request can produce `displayState: "STARTING"` while `state` is still
 `NEW`. Metrics, snapshot, and explain require an applied pipeline and a runtime
-observation. An applied pipeline without an observation returns
-`monitor.no-observation`; a draft without a published artifact returns
-`lifecycle.unknown-pipeline`.
+observation. An applied pipeline without an observation returns `TS0400001`; a
+draft without a published artifact returns `TS0280005`.
+
+`GET /api/pipelines/{id}/run-progress` reports `availability`, `runId`,
+`version`, `active`, `milestones`, `initialLoad`, `failedStage`, and
+`awaitingMilestones` so callers can follow startup, snapshot landing, and CDC
+readiness across cluster members.
+
+In `GET /api/pipelines/{id}/metrics`, Java-serialized checkpoint positions are
+projected as `opaque-v1:<sha256>` fingerprints (omitted when empty). Use
+`GET/PUT /api/pipelines/{id}/position` when reading or editing resume points.
+Stored `facts` cap table-scoped series at 1,000 named tables per Pipeline and
+emit `otel.metric.overflow=true` when exceeded; flat `metrics`, `snapshot`, and
+`position` responses retain full detail.
 
 The snapshot response retains its `snapshot` map and can additionally include
 `initialLoad`:
@@ -1246,10 +1319,14 @@ containing your pipeline run.
 The response includes the requested and effective ranges, `retentionCutoff`,
 `effectiveResolution`, `status`, `consistency`, `segments`, `gaps`,
 `unavailable`, and nullable `nextCursor`. Rates describe target-confirmed
-records and bytes. The table `lag` series measures the age of the newest
-source event confirmed by the target, in seconds. It grows during source
-idleness and does not measure end-to-end latency. Do not turn gaps, counter
-resets, or unavailable values into zeroes.
+records and bytes. Each history point can also carry optional `cdcDelivery`
+(`sampleCount`, `averageMillis`), measuring the mean duration from source event
+timestamp to target acknowledgement across confirmed incremental CDC rows
+(excluding snapshot rows, mixed/unknown origins, and missing or future source
+timestamps; omitted when no confirmed samples arrived). The table `lag` series
+measures the age of the newest source event confirmed by the target, in seconds;
+it grows during source idleness and is distinct from `cdcDelivery`. Do not turn
+gaps, counter resets, or unavailable values into zeroes.
 
 `NO_RETAINED_SAMPLES` can be a successful empty result. Samples default to a
 60-second interval and 15-day retention. Pagination is `EVENTUAL`: it is not
@@ -1259,17 +1336,17 @@ the walk.
 
 | Code | HTTP | Response |
 |---|---:|---|
-| `control.malformed-request` | 400 | Correct the time range, resolution, or limit. |
-| `monitor.invalid-cursor` | 400 | Repeat the original query with its cursor, or start a new query. |
-| `monitor.cursor-expired` | 410 | Start a new query without the expired cursor. |
-| `monitor.query-budget-exceeded` | 400 | Reduce the range or selected tables; a request can scan at most 25,000 raw samples. |
+| `TS0210001` | 400 | Correct the time range, resolution, or limit. |
+| `TS0400002` | 400 | Repeat the original query with its cursor, or start a new query. |
+| `TS0400003` | 410 | Start a new query without the expired cursor. |
+| `TS0400004` | 400 | Reduce the range or selected tables; a request can scan at most 25,000 raw samples. |
 
 ### Pipeline explanations
 
 `GET /api/pipelines/{id}/explain` interprets the current observation. It does
 not run a new pipeline or inspect every target row. `NO_MATCH` means no
-explanation rule matched. Missing observations return
-`monitor.no-observation`; see [Observe a pipeline](/docs/guides/observe-a-pipeline).
+explanation rule matched. Missing observations return `TS0400001`; see
+[Observe a pipeline](/docs/guides/observe-a-pipeline).
 
 ### Cluster topology
 
@@ -1285,25 +1362,29 @@ revision zero. A refused read is not an empty healthy cluster. See
 
 ## Error responses
 
-Coded failures use:
+First-party coded failures return canonical `TS…` codes with localized
+`message` and `solution` text (honoring `Accept-Language` for English,
+Simplified Chinese, and Traditional Chinese) plus an optional `diagnostic`
+object carrying technical details when available:
 
 ```json
 {
-  "code": "lifecycle.illegal-transition",
+  "code": "TS0400001",
   "params": {
-    "from": "RUNNING",
-    "verb": "start"
+    "pipeline": "orders_pipeline"
   },
-  "message": "..."
+  "message": "No observation is available for pipeline orders_pipeline.",
+  "solution": "..."
 }
 ```
 
-Treat `code` as the stable machine key. `message` is reader-facing and can change.
+Treat `code` as the stable machine key. `message` and `solution` are
+reader-facing and localized.
 
-`engine.job-failed` is a pipeline failure code, not a request-level HTTP error.
-When it appears as `failure.code` in a status response or status watch frame, it
-means that the pipeline stopped because its job failed. Inspect
-`failure.message` and the pipeline logs for the underlying cause.
+`TS0440008` is a pipeline failure code, not a request-level HTTP error. When it
+appears as `failure.code` in a status response or status watch frame, the
+pipeline stopped because its job failed. Inspect `failure.message`,
+`failure.solution`, and the pipeline `ERROR` logs for the underlying cause.
 
 Common status mappings:
 
@@ -1313,40 +1394,38 @@ Common status mappings:
 | `401` | Missing, invalid, expired, or rejected credential |
 | `403` | Authenticated but insufficient scope |
 | `404` | Artifact, source, connector, pipeline, test result, schema, or observation not found |
-| `409` | Closed bootstrap, an illegal/incompatible lifecycle state, or an artifact refusal such as `artifact.in-use` |
+| `409` | Closed bootstrap, an illegal/incompatible lifecycle state, or an artifact refusal such as `TS0240004` |
 | `412` | Source or artifact content hash, or draft revision, is stale |
 | `428` | An update, delete, or start carrying decisions omitted a valid version precondition |
 | `500` | Coded server or connector failure without a client-attributable mapping |
 
 ### Artifact errors
 
-Artifact edits and deletions use a shared `artifact.*` error domain:
-
-The `GET /api/artifacts/{id}` read path currently returns HTTP `404`
-without a structured error body when the ID is absent. Handle the HTTP status
-first and do not require an `artifact.not-found` JSON envelope for that read;
-the coded error is used by artifact mutation/precondition paths.
+Artifact edits and deletions use the `TS024…` diagnostic series.
+`GET /api/artifacts/{id}` returns HTTP `404` without a structured error body
+when the ID is absent; check the HTTP status first. Coded envelopes are
+returned by artifact mutation and precondition paths:
 
 | Code | Meaning |
 |---|---|
-| `artifact.not-found` | The requested artifact does not exist. A delete that already succeeded returns this code if it is attempted again. |
-| `artifact.precondition-required` | The request did not provide a valid version precondition (`428`). |
-| `artifact.version-conflict` | The supplied content hash is stale (`412`). |
-| `artifact.in-use` | Another resource still refers to the artifact (`409`). |
-| `artifact.pipeline-not-stopped` | The artifact's pipeline is not stopped, so removal is refused (`409`). |
-| `artifact.reclaim-incomplete` | The deletion succeeded, but dependent cleanup did not finish. Do not retry the deletion. Record the `reason` and `residue` parameters and contact the server operator; a retry returns `artifact.not-found`. |
+| `TS0240001` | The requested artifact does not exist. A delete that already succeeded returns this code if attempted again. |
+| `TS0240002` | The request did not provide a valid version precondition (`428`). |
+| `TS0240003` | The supplied content hash is stale (`412`). |
+| `TS0240004` | Another resource still refers to the artifact (`409`). |
+| `TS0240005` | The artifact's pipeline is not stopped, so removal is refused (`409`). |
+| `TS0240006` | The deletion succeeded, but dependent cleanup did not finish. Do not retry the deletion. Record `reason` and `residue` and contact the server operator; a retry returns `TS0240001`. |
 
 ### Lifecycle and execution errors
 
 | Code | Meaning |
 |---|---|
-| `lifecycle.purge-state-not-stated` | A stop request omitted the mandatory `purgeState` boolean field (`400`). |
-| `lifecycle.illegal-transition` | The requested transition is forbidden from the pipeline's current lifecycle state (`409`). |
-| `lifecycle.incompatible-revision` | The pipeline's target revision is older than its latest applied revision (`409`). |
-| `position.write-back-while-live` | Attempted to update checkpoint positions while a pipeline reading the chain is active (`409`). |
-| `position.chain-not-read` | The position document specifies a chain not consumed by this pipeline (`400`). |
-| `position.field-not-editable` | An immutable position attribute other than `resumeFrom.token` (such as `resumeFrom.epoch` or `resumeFrom.seq`) was altered (`400`). |
-| `actuation.schema-sync-while-running` | Attempted to accept a derived schema while the pipeline is active (`500`). |
+| `TS0280003` | A stop request omitted the mandatory `purgeState` boolean field (`400`). |
+| `TS0280001` | The requested transition is forbidden from the pipeline's current lifecycle state (`409`). |
+| `TS0280002` | The pipeline's target revision is incompatible with its latest applied revision (`409`). |
+| `TS0410001` | Attempted to update checkpoint positions while a pipeline reading the chain is active (`409`). |
+| `TS0410002` | The position document specifies a chain not consumed by this pipeline (`400`). |
+| `TS0410003` | An immutable position attribute other than `resumeFrom.token` (such as `resumeFrom.epoch` or `resumeFrom.seq`) was altered (`400`). |
+| `TS0360027` | Attempted to accept a derived schema while the pipeline is active. |
 
 Unexpected server errors can return HTTP `500` without the coded envelope.
 Preserve the status, response body, method, path, and tapstate version when

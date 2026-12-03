@@ -1,0 +1,126 @@
+---
+title: v0.9
+description: Incremental aggregates, Nest rollups, Tapstate AI on self-hosted clusters, Cloud Hosted store, Connector center, CLI TUI workbench, and canonical TS diagnostic codes in v0.9.
+ai:
+  kind: reference
+  id: release-v0_9
+  maturity: preview
+  aliases: [tapstate v0.9, tapstate v0.9.0, tapstate release notes]
+---
+
+Released November 30, 2026 · Preview v0.9.0
+
+`v0.9` adds incremental `aggregate` steps, `nest` rollups and `orOn` fallbacks,
+self-hosted **Tapstate AI**, Cloud **Hosted store**, **Connector center**, a
+full-screen CLI workbench, CDC latency observability, and canonical `TS…`
+diagnostics. Use this preview with non-production systems and sample data;
+cluster mode remains opt-in.
+
+See [GitHub releases](https://github.com/tapstate/tapstate/releases) for
+native CLI archives, individual `.sha256` files, `checksums.txt`, and
+`platform-minimums.txt`.
+
+## Before upgrading
+
+Existing `v0.8` three-layer installations upgrade in place (with matching
+`v0.9.0` CLI, server, and web versions), while `v0.7` single-store deployments
+still require a separate three-layer installation. Review
+[Upgrade to v0.9](/docs/guides/upgrade-to-v0-9) before upgrading for backup,
+optional CONFIG version 4 activation, `TS…` diagnostic codes,
+`source[].nodeConfig` / `preImage`, and connector binding changes.
+
+## What changed
+
+### Transforms, expressions, and authoring
+
+- **Incremental `aggregate` steps:** Compute grouped counts, sums, averages,
+  and min/max across up to 64 fields with per-group fault isolation
+  (`__tap.aggregate.<step>`) and online check/repair (`tapstate aggregate`,
+  REST `:check`/`:repair`). See [Aggregate](/docs/reference/transforms#aggregate).
+- **Nest rollups, `orOn`, and `soft_delete`:** Add `nest` `as: rollup`
+  summaries, `orOn` fallback match keys, post-`nest` `js` reshaping, `map`
+  `soft_delete`, and single-table `LEFT JOIN ... ON ... OR ...`. See
+  [Transforms reference](/docs/reference/transforms).
+- **Clock helpers and temporal ordering:** Add `now()`, `today(zone)`,
+  `addDays`, `addMonths`, `addYears`, and `toDate(zone)` expressions alongside
+  temporal ordering and stale-update guards. See
+  [DSL grammar](/docs/reference/dsl-grammar).
+- **Self-hosted Tapstate AI and Responses API:** Configure an encrypted
+  OpenAI-compatible provider on both Cloud and self-hosted clusters with **Chat
+  Completions** or **Responses API** and model discovery. See
+  [Build with AI](/docs/guides/build-a-pipeline#build-with-ai).
+
+### Storage, operations, and connectors
+
+- **Cloud Hosted store and URI retrieval:** Provision an experimental Atlas M10
+  store (up to 10 GB) in Cluster Quickstart alongside your own Atlas cluster,
+  and retrieve the bound Application data Store URI via
+  `POST /api/state-store/{id}/connection-uri`. See
+  [Quickstart](/docs/quickstart) and [State and storage](/docs/concepts/storage).
+- **Connector center and bundled images:** Install, upgrade, or upload
+  connectors without restarting running pipelines
+  (`POST /api/connector-center:upload`). The `0.9.0` container image ships
+  bundled connectors, and standalone `tapstate-op` / `tapstate-ctl` packaging
+  is supported. See [Register and test connectors](/docs/guides/register-connectors).
+- **Cleared failed first Starts:** Clearing a rejected first `Start` that never
+  created runtime state now settles to `STOPPED` and `CLEARED` (automatic on
+  new `v0.9` installs; opt-in on `v0.8` via `migrate --enable-first-clearing-stop`).
+  See [Upgrade to v0.9](/docs/guides/upgrade-to-v0-9).
+- **Updated official connector set:** Default bindings for ApsaraDB, PolarDB,
+  and TencentDB connectors have been withdrawn from the official catalog. See
+  [Supported connectors](/docs/connectors).
+
+### CLI, observability, and alerts
+
+- **Full-screen CLI workbench:** Run bare `tapstate` in an interactive terminal
+  for a full-screen TUI covering pipelines, sources, metrics, logs, and live
+  log-level control (`l`), with `F6` for Shell and non-interactive commands for
+  scripts. See [CLI reference](/docs/reference/cli).
+- **CDC latency, startup progress, and runtime controls:** Inspect confirmed
+  CDC delivery latency (`cdcDelivery`), pending CDC write lag (`syncLag`), live
+  `run-progress` milestones, `stopState`, and `opaque-v1:` position
+  fingerprints, and update log levels (`:log-level`) or global retries
+  (`/api/retry-settings`). See [Observe a pipeline](/docs/guides/observe-a-pipeline)
+  and [REST API reference](/docs/reference/rest-api).
+- **Cloud alert email timing and built-in rules:** Cloud direct fault emails
+  wait 60 seconds and skip both fault and recovery emails for shorter episodes;
+  `WARNING` alerts stay in Cluster Alerts, and the retired Cluster node
+  unavailable rule is removed. See [Alerts and notifications](/docs/manage/alerts).
+- **Canonical `TS…` diagnostics:** Migrated first-party errors now use
+  canonical `TS…` codes with localized messages and recovery guidance across
+  CLI, REST, MCP, and web interfaces.
+
+## Known limits and issues
+
+This release remains an evaluation preview.
+
+- **Single-node `aggregate` and DSL-only authoring.** `aggregate` steps run on
+  single-node deployments, omit Result Preview, and do not support `HAVING`,
+  window functions, or clock helpers. `aggregate`, `nest` rollups, `orOn`, and
+  `soft_delete` are authored through `.tap.yml`, CLI, REST, or MCP rather than
+  the visual form builder, and are outside Data validation checks.
+- **Runtime log-level and retry controls.** Global retry settings
+  (`/api/retry-settings`) and runtime log-level changes (`:log-level`) are
+  controlled through the REST API (and the CLI TUI `l` shortcut for log level)
+  rather than dedicated web forms.
+- **Verify target data on non-production systems.** Validate actual target rows
+  and incremental changes on dedicated test databases rather than relying on
+  connection tests, preview samples, or pipeline status alone.
+- **Delivery, cluster, and join limits continue.** At-least-once delivery,
+  snapshot-to-CDC positioning windows, unauthenticated cluster member traffic
+  (keep on a private network), restricted `Join` SQL shapes, and preview
+  connector boundaries still apply. See [Preview limits](/docs/limits).
+
+## Get started
+
+- Try [Cloud Quickstart](/docs/quickstart) with Hosted store, or run the
+  [local quickstart](/docs/overview/quickstart) with Docker.
+- Read [Upgrade to v0.9](/docs/guides/upgrade-to-v0-9) before upgrading an
+  existing server.
+- [Install the CLI](/docs/overview/install) for the TUI workbench, scripts, and
+  AI integrations.
+- Download binaries and checksums from the
+  [v0.9.0 release assets](https://github.com/tapstate/tapstate/releases/tag/v0.9.0).
+- Review the
+  [complete changelog](https://github.com/tapstate/tapstate/compare/v0.8.0...v0.9.0)
+  for the commit and PR history.

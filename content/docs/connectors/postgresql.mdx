@@ -369,9 +369,9 @@ pipeline source), confirmation follows that pipeline's target writes.
 | `snapshot_only` | The bounded read does not create a CDC replication slot. An older leftover slot is not removed automatically. |
 
 Cleanup can fail or time out while state clearing still completes. Check
-`connector.release-failed` warnings and the named slot before considering the
-source clean. Custom slots and connectors with automatic cleanup disabled
-need separate ownership and cleanup review.
+`TS0060040` warnings and the named slot before considering the source clean.
+Custom slots and connectors with automatic cleanup disabled need separate
+ownership and cleanup review.
 
 Monitor retained WAL while a pipeline is paused, stopped, or unable to write:
 

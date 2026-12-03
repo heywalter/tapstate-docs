@@ -48,13 +48,39 @@ metadata:
 
 ### `source`
 
-A source resource ID or an array of IDs. Every referenced resource must exist
-in the validated workspace. Blank or newly initialized draft pipelines specify
-an empty array (`source: []`) while assembling the pipeline structure before input
-sources are attached. The sources can use different connectors; for
-example, one pipeline can read MySQL orders and PostgreSQL shipments. A source
-can select multiple tables; that selection lives in the referenced source's
-`tables` field, not in `pipeline.source`.
+A source reference or an array of source references. Every referenced source
+resource must exist in the validated workspace. Blank or newly initialized draft
+pipelines use an empty array (`source: []`) until input sources are attached.
+Sources in one pipeline can use different connectors, such as MySQL orders and
+PostgreSQL shipments. Table selection lives in each referenced source's `tables`
+field, not in `pipeline.source`.
+
+Each item can be either a bare source ID string or an object with pipeline-owned
+settings (`SourceRef.Spec`):
+
+```yaml
+source:
+  - id: orders
+    srs: true
+    nodeConfig:
+      preImage: true
+    as: main_orders
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | Yes | ID of the `source` resource this pipeline reads from. |
+| `srs` | No | Whether this pipeline reads the source through the shared replay store. Materialized on apply when omitted. |
+| `nodeConfig` | No | Connector node parameters owned by this pipeline. Omitted keys stay unset and fall back to the connector's native defaults. |
+| `as` | No | Pipeline-local input alias used in `from` references. |
+
+> **Node settings and `preImage`:** New and rebuilt captures do not inherit
+> general connector node parameters from `source.config`. Configure per-pipeline
+> node options under `source[].nodeConfig`. Pipelines with different effective
+> `nodeConfig` values select separate captures even when they share an `srs.key`.
+> As a compatibility exception, when a connector declares a boolean `preImage`
+> node setting and `nodeConfig.preImage` is omitted, tapstate falls back to the
+> boolean `preImage` value saved on the Source.
 
 When a source omits `tables`, tapstate selects every table in its latest
 discovered schema. Discover the source before applying or starting a pipeline
@@ -158,7 +184,7 @@ validation still needs runtime and connector verification.
 
 The legacy `settings.parallelism` and `settings.batch_size` fields still parse,
 but have no runtime effect. Server-side planning reports
-`dsl.setting-has-no-effect`. Use node-level `execution` instead.
+`TS0010032`. Use node-level `execution` instead.
 
 ### Node execution
 
@@ -187,7 +213,7 @@ transforms:
 Parallelism is a cluster-wide target. The effective count depends on the node
 and participating members and can differ from the requested value. Sources
 currently run with one reader even when a larger value is requested;
-server-side planning reports `dsl.source-read-not-split`. Offline `validate`
+server-side planning reports `TS0010033`. Offline `validate`
 can accept these settings without displaying the advisories.
 
 A batch closes when either limit is reached. `0ms` adds no wait: it still
@@ -203,6 +229,7 @@ set it on the referenced View resource.
 The local quickstart reads MySQL and PostgreSQL sources,
 executes `nest` document assembly, and materializes an inline `view` in its
 managed store. `serve.sync` is the separate surface for delivery to an external
-target. Schema acceptance of reusable views, `query`, or `push` does not mean
-the current runtime executes them; `join` runs in preview with restricted
-inputs (see [Transform reference](/docs/reference/transforms#join)).
+target. Reusable views, `query`, and `push` are accepted by the schema but are
+not executed by the current runtime. `aggregate` runs single-node and requires
+`on_full_load: clear` or `fail` on its target; `join` runs in preview with
+physical source-table inputs (see [Transform reference](/docs/reference/transforms)).

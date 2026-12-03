@@ -8,15 +8,14 @@ ai:
   aliases: [tapstate CLI, tapstate commands, tapstate REPL, tapstate exit codes, tapstate data browser, tapstate watch, tapstate tail]
 ---
 
-The CLI supports offline file authoring and authenticated operations on a
-self-hosted server. It does not provide Cloud sign-in: Cloud Clusters use
-browser sessions rather than the CLI's bearer tokens.
-Start with the [Quickstart](/docs/quickstart) for interactive use in Cloud.
-This command reference covers the v0.8 client. Cloud Web controls can differ
-from the commands available in this client. The CLI has three operating forms:
+The CLI supports offline file authoring, an interactive terminal workbench, and
+authenticated operations on a self-hosted server. It does not support Cloud
+sign-in: Cloud Clusters use browser sessions rather than CLI bearer tokens.
+Start with the [Quickstart](/docs/quickstart) for tapstate Cloud. The CLI has
+three operating modes:
 
-- **Offline commands** read or create local workspace files. They do not require a running server.
-- **Connected sessions** retain the selected workspace, server, and login in an interactive REPL.
+- **Offline commands** read or create local workspace files without a running server.
+- **Interactive workbench and REPL** launch when you run `tapstate` without a subcommand: an interactive terminal opens the full-screen TUI workbench, while piped stdin uses the scriptable REPL.
 - **Connected one-shot commands** use launch options to connect, authenticate, run one command, and exit.
 
 Run this command to see the command set included with your installed version:
@@ -57,29 +56,47 @@ same session to read the server's current self-description:
 
 ```console
 tapstate(127.0.0.1:8080)> version
-cli    0.8.0
-server 0.8.0 (127.0.0.1:8080)
+cli    0.9.0
+server 0.9.0 (127.0.0.1:8080)
 dsl    tapstate/v1
-data   3
+data   4
 ```
 
 When connected, `version` reports the CLI version, server version, the list of accepted authoring grammars (`dsl`), and the internal store schema version (`data`). If the server accepts no grammars, `dsl` reports `none`. If the server omits a field entirely, it reports `not reported`. Offline sessions omit `dsl` and `data` because only a running server can report them.
 
-`tapstate --version` is different: it reports only the local executable and
-does not contact a server.
+`tapstate --version` reports only the local executable and does not contact a server.
 
-When `connect` finds different CLI and server versions, it reports
-`cli.version-mismatch` but keeps the connection open. Install the CLI version
-that matches the server, or connect to a server on the CLI version. If their
-contracts differ, the server decides which operations it accepts. A server
-that does not expose its version is reported as `not reported`; the CLI does
-not assume that the versions match.
+When `connect` finds different CLI and server versions, it reports `TS0330060`
+but keeps the connection open. Install the CLI version that matches the server
+so command and schema contracts align. A server that does not expose its
+version is reported as `not reported`.
 
-Running `tapstate` without a subcommand starts the REPL. A global work directory can be supplied before the session starts:
+## Full-screen TUI workbench
+
+Running `tapstate` without a subcommand in an interactive terminal opens the
+full-screen terminal workbench. Piped stdin and one-shot commands keep the
+non-interactive CLI contract.
 
 ```bash
 tapstate -w work
 ```
+
+Switch top-level views with number keys:
+
+| Key | View | Common actions |
+|---|---|---|
+| `1` | **Overview** | Connection status, workspace summary, and quick actions (`c` Context, `a` Auth, `0` More). |
+| `2` | **Workspace** | Browse local `*.tap.yml` files (`Enter` open, `Tab` switch between list and viewer, `F4` edit, `Ctrl+S` save, `F5` save and close, `F10` apply a valid selected source or pipeline). |
+| `3` | **Sources** | Inspect declared sources (`s` / `S` sort). |
+| `4` | **Pipelines** | Manage pipeline lifecycle (`F10` apply, `F5` start, `p` pause, `u` resume, `x` stop, `5` Logs, `6` Inspect). |
+| `5` | **Logs** | Stream pipeline logs (`l` change runtime log level, `f` toggle follow, `w` toggle wrap, `↑`/`↓`, `PgUp`/`PgDn`, `Home`/`End`). |
+| `6` | **Inspect** | View detailed status, metrics, and diagnostics for the selected pipeline. |
+| `0` | **More** | Open secondary tools and overlays. |
+
+Global shortcuts work across views: `F2` opens the **Actions** menu, `F6`
+toggles the embedded **Shell** panel (`Shift+F6` adjusts its height), `c`
+opens **Context**, `a` opens **Auth**, `r` refreshes, `Esc` goes back or closes
+overlays, `q` opens quit confirmation, and `Ctrl+C` exits immediately.
 
 ## Offline workspace commands
 
@@ -105,11 +122,10 @@ commands that apply and run the workspace after you configure its connection
 values.
 
 By default, `demo` refuses to overwrite an existing demo workspace and returns
-`cli.demo-workspace-exists`. Use a new directory, or review the files before
-running with `--force`. If the directory cannot be written, the command returns
-`cli.workspace-not-writable` with `path` and `reason`, restores files it
-replaced, and removes files it created. Empty directories created during the
-attempt can remain.
+`TS0330002`. Use a new directory, or review the files before running with
+`--force`. If the directory cannot be written, the command returns `TS0330003`
+with `path` and `reason`, restores files it replaced, and removes files it
+created. Empty directories created during the attempt can remain.
 
 ### `validate`
 
@@ -142,7 +158,7 @@ Options:
 | `<kind>` | Positional argument selecting the resource kind: `source`, `pipeline`, `transform`, `view`, or `serve`. |
 | `--connector <id>`, `-c` | Set the connector for a source resource. |
 | `--id <id>` | Set the resource ID. |
-| `--type <type>` | Set a transform type: `filter`, `map`, `js`, `union`, `unwind`, `nest`, or `join`. Use with `add transform`. |
+| `--type <type>` | Set a transform type: `filter`, `map`, `js`, `union`, `unwind`, `nest`, or `join`. Use with `add transform`. Author `aggregate` steps directly in YAML. |
 | `--mode <mode>`, `-m` | Set a source read mode. |
 | `--set key=value` | Set a connector configuration field; repeat for multiple fields. |
 | `--source <id>` | Set a pipeline's source reference. |
@@ -207,11 +223,14 @@ contains `tapstate` before running the alias command.
 The local-user and saved-session commands below connect to a self-hosted
 server. Use managed browser sign-in for Cloud.
 
-Start the REPL, connect to a server, and log in:
+Start the interactive workbench, then press `F6` to open Shell before running
+`connect` and `login`:
 
 ```bash
 tapstate -w work
 ```
+
+Press `F6` to open Shell:
 
 ```text
 tapstate> connect http://127.0.0.1:8080
@@ -369,7 +388,7 @@ For REST or MCP JSON, escape the backslash for JSON as well:
 ```
 
 You can filter a literal dotted field, but the read evaluates every row. You
-cannot sort by one; the server returns `data-browser.unorderable-field`.
+cannot sort by one; the server returns `TS0390003`.
 
 ### Watch one row or tail collection changes
 
@@ -389,8 +408,8 @@ tapstate(admin@127.0.0.1:8080)> tail warehouse.orders {status: 'paid'}
 ```
 
 Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop either command. `watch` returns
-`cli.watch-needs-a-terminal` with exit code `3` when its output is not a
-terminal; use `tail` for a pipeable stream or `find` for a one-shot read.
+`TS0330025` with exit code `3` when its output is not a terminal; use `tail`
+for a pipeable stream or `find` for a one-shot read.
 
 `tail` shows changes written to the store, so rapid intermediate updates might
 not appear separately. A follow that has no displayed change for 10 minutes is
@@ -416,12 +435,12 @@ for host configuration, authentication, tools, and troubleshooting.
 | `register <path\|connector-id> [-o text\|json\|yaml]` | Download and register an official connector by published ID, upload one connector JAR, or upload all direct `*.jar` children of a directory. Requires administrator authentication (`login admin`). |
 
 `apply` reports each resource as created, updated, or unchanged. Connector registration is idempotent for the same artifact.
-When an official connector ID is passed to `register`, the CLI resolves and downloads the certified artifact from GitHub releases (or a mirror specified by `TAPSTATE_CONNECTORS_URL`). If the download fails, the CLI returns `cli.connector-download-failed`.
+When an official connector ID is passed to `register`, the CLI resolves and downloads the certified artifact from GitHub releases (or a mirror specified by `TAPSTATE_CONNECTORS_URL`). If the download fails, the CLI returns `TS0330015`.
 
-Apply can run checks that need discovered source metadata. For example,
-`dsl.upsert-needs-key` means a selected source table written with `upsert` has
-no primary key in its discovered schema. Discover the source again and select a
-keyed table, or choose `append` only for insert-only delivery. See
+Apply runs checks that rely on discovered source metadata. For example,
+`TS0010023` means a selected source table written with `upsert` has no primary
+key in its discovered schema. Discover the source again and select a keyed
+table, or choose `append` only for insert-only delivery. See
 [Choose a write mode](/docs/reference/view-and-serve#choose-a-write-mode).
 
 For `delete`, omitting `--if-match` makes the CLI read the current artifact and use that version for the removal. Supplying a hash pins a version already held by the caller; a stale hash is refused instead of overwriting a newer version. Deletion is irreversible. The CLI `get` command prints the artifact content, not its hash; use the REST or MCP representation when you need to supply an explicit hash.
@@ -454,7 +473,9 @@ later.
 | `discover-schema <connection-id> [-o text\|json\|yaml]` | Discover source objects using a stored connection. |
 | `schema <connection-id> [table] [-o text\|json\|yaml]` | Read the stored discovered schema, optionally for one table. |
 
-A successful resource validation does not establish network reachability, authentication, or data movement. Test the connection from the server environment before starting a pipeline.
+Offline validation checks file syntax and references only. Test the connection
+from the server environment to verify network reachability and credentials
+before starting a pipeline.
 
 `test` and `discover-schema` wait for the connector without a fixed request
 deadline. A slow database can keep the command waiting. If the connection is
@@ -471,10 +492,11 @@ interrupted, inspect `test-result` or `schema` before rerunning the operation.
 | `resume <pipeline-id>` | Resume a paused pipeline. |
 | `position <pipeline-id> [-f <file>]` | Read or update checkpoint resume positions for a stopped pipeline. |
 | `derived-schema <pipeline-id> [--accept]` | Compare schema evolution across pipeline steps, or adopt derived columns with `--accept`. |
+| `aggregate <pipeline-id> <step> [--group <name=value,...>] [--repair]` | Check a running `aggregate` step's group totals against its stored input rows, or recompute and re-emit them with `--repair`. |
 | `status <pipeline-id>` | Read pipeline lifecycle state, available failure details, and observation time when present. |
 | `status <pipeline-id> --watch` | Stream lifecycle changes until interrupted. |
 | `metrics <pipeline-id>` | Read current pipeline and per-table metrics or confirmed target positions. |
-| `metrics <pipeline-id> --from <time> --to <time> [options]` | Read bounded output-rate and selected-table lag history. |
+| `metrics <pipeline-id> --from <time> --to <time> [options]` | Read bounded output-rate, CDC delivery latency, and selected-table lag history. |
 | `explain <pipeline-id>` | In a connected session, explain current pipeline observations. |
 | `logs <pipeline-id>` | Read recent node-local logs, including forwarded connector and PDK runtime warnings and errors. |
 | `logs <pipeline-id> --follow` | Stream node-local logs and forwarded connector logs until interrupted. |
@@ -484,18 +506,16 @@ Use <kbd>Ctrl</kbd>+<kbd>C</kbd> to end `status --watch` or `logs --follow`. Thi
 
 Before the first runtime observation, a known pipeline's status can be `NEW`
 without an observation time. `status --watch` waits for runtime observations.
-Metrics, snapshot, and explain can still return `monitor.no-observation`.
+Metrics, snapshot, and explain can still return `TS0400001`.
 See the [status response fields](/docs/reference/rest-api#observation-endpoints)
 for lifecycle intent and display phases.
 
 ### Start-check options
 
-These options require the v0.8 CLI and server. See
-[upgrade requirements](/docs/releases/v0.8#before-upgrading).
-
-These options apply to `start`; `restart` also accepts `--decide` and
-non-interactive confirmation when its sequence needs a start. `up` accepts
-`-y` / `--yes` / `--non-interactive` (for explicit non-default decisions, run
+Start-check options require a matching CLI and server version. They apply to
+`start`; `restart` also accepts `--decide` and non-interactive confirmation
+when its sequence needs a start. `up` accepts `-y` / `--yes` /
+`--non-interactive` (for explicit non-default decisions, run
 `tapstate start <id> --decide ...`).
 
 | Option | Behavior |
@@ -537,12 +557,36 @@ offsets. The range is half-open and cannot exceed 15 days.
 | `--cursor` | Continue the same query with its returned `nextCursor`. |
 
 Repeat the original query unchanged when continuing. Cursors expire after
-10 minutes. Read gaps, unavailable values, and effective ranges as described
+10 minutes. History output includes average CDC delivery latency
+(`cdc.delivery.avg=<n>ms samples=<count>`) when CDC samples exist in that
+window. Read gaps, unavailable values, and effective ranges as described
 in [Observe self-hosted pipelines](/docs/self-hosted/observe-pipelines#read-recent-history).
 
 `explain` has two meanings: without a server target, it describes a DSL field;
 with a server target, it interprets one pipeline's observations. A connected
-`NO_MATCH` response does not establish healthy delivery.
+`NO_MATCH` response means no diagnostic rule matched; inspect status, lag, and
+target rows to verify delivery.
+
+### Check and repair aggregate groups
+
+Run `aggregate` against a running pipeline to compare a step's emitted group
+totals against the input rows stored in its state:
+
+```bash
+tapstate aggregate orders_pipeline revenue_by_region
+tapstate aggregate orders_pipeline revenue_by_region --group region=US --repair
+```
+
+- Without `--group`, the command walks every group page by page without
+  stopping the pipeline.
+- With `--group <name=value,...>`, supply every key declared under `groupBy`
+  (omit a value to represent `null`).
+- With `--repair`, tapstate recomputes and re-emits every existing recomputable
+  group in the selected scope (including groups whose stored totals match as
+  `clean`) from the step's stored rows. Pass `--group` to limit repair and
+  target writes to specific keys instead of walking all pages.
+- The check compares stored step inputs against step totals only; it does not
+  read the upstream source or the downstream target.
 
 ### Stop and restart a pipeline
 
@@ -581,12 +625,13 @@ To adjust or rewind a resume position:
    tapstate position orders_pipeline -f position.json
    ```
 
-Modifying position while a pipeline or any pipeline sharing its mining chains is active is refused with `position.write-back-while-live`.
+Modifying position while a pipeline or any pipeline sharing its mining chains is active is refused with `TS0410001`.
 
-Serialized positions in `metrics` appear as opaque fingerprints. A position
-write-back summary also hides opaque coordinates. These displays do not expose
-an exact source LSN or binlog location; the JSON returned by a position read
-remains the editable payload.
+Serialized positions in `metrics` appear as opaque SHA-256 fingerprints
+(`opaque-v1:<sha256>` in REST responses, rendered as a shortened hash
+fingerprint in CLI output). A position write-back summary also hides opaque
+coordinates. These displays do not expose an exact source LSN or binlog
+location; the JSON returned by `position` remains the editable payload.
 
 ### Synchronize schema changes with `derived-schema`
 
@@ -613,12 +658,12 @@ When upstream database schemas change and the target is ready to accept the new 
    tapstate derived-schema orders_pipeline --accept
    ```
 
-`--accept` copies the updated models from discovery storage into the pipeline definition, recomputes derived columns, and locks future pipeline starts to the updated schema. Running `--accept` while a pipeline is running is refused with `actuation.schema-sync-while-running`.
+`--accept` copies the updated models from discovery storage into the pipeline definition, recomputes derived columns, and locks future pipeline starts to the updated schema. Running `--accept` while a pipeline is running is refused with `TS0360027`.
 
 ## Inspect storage operations
 
-With a matching v0.8 CLI and three-layer server, use these commands after
-connecting with administrator credentials:
+With a matching CLI and three-layer server, use these commands after connecting
+with administrator credentials:
 
 ```bash
 tapstate storage status
@@ -648,9 +693,9 @@ For recovery impact review before confirming a rebuild, prefer the
 ## Alert operations
 
 Alert inspection and notification configuration are available in both Cloud and
-self-hosted v0.8 deployments through the [web alert workflow](/docs/manage/alerts)
+self-hosted deployments through the [web alert workflow](/docs/manage/alerts)
 and the [REST alert API](/docs/reference/rest-api#alerts-and-notifications).
-These operations do not have CLI commands in this version.
+These operations do not have CLI commands.
 
 ## Structured output
 
@@ -682,7 +727,8 @@ Automation should check the exit code instead of matching human-readable output.
 ## Commands not implemented in the current preview
 
 The top-level help lists `export`, `diff`, and `edit` as reserved verbs.
-They return exit code `3`. Do not build a workflow that depends on them.
+They fail with `TS0330022` and return exit code `3`. Do not build a workflow
+that depends on them.
 
 ## Related pages
 

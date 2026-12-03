@@ -42,20 +42,19 @@ This means the CLI and the server have separate responsibilities:
   checks.
 
 The local server-backed path is provided by the disposable Docker playground.
-This release does not include a standalone server installer. Run the
-[local quickstart](/docs/overview/quickstart) when you need a local
+Run the [local quickstart](/docs/overview/quickstart) when you need a local
 server to test the integration.
 
-This gateway setup covers the v0.8 CLI bundle. It does not provide Cloud
-account sign-in or every operation available in the Cloud web application.
+The gateway connects to self-hosted servers only. It does not support Cloud
+sign-in or every operation available in the web application or REST API.
 
 ## Use the playground configuration
 
 After the [local quickstart](/docs/overview/quickstart#connect-your-own-ai-agent),
-check for `tapstate-demo/tapstate-mcp.json`. When generated, the v0.8 setup
-creates a complete MCP server entry and a write token scoped to the disposable
-local server. This file contains private credential material: do not commit it
-or paste it into a support request, and remember that unlike a read token it
+check for `tapstate-demo/tapstate-mcp.json`. When generated, the setup creates a
+complete MCP server entry and a write token scoped to the disposable local
+server. This file contains private credential material: do not commit it or
+paste it into a support request, and remember that unlike a read token it
 permits mutations.
 
 Use the generated entry with an MCP host on the Docker host. The script selects
@@ -93,7 +92,7 @@ Start the CLI and connect to the server:
 tapstate -w tapstate-work
 ```
 
-In the CLI, log in as an administrator and enter the password only when the
+Press `F6` to open Shell, then log in as an administrator and enter the password only when the
 prompt requests it:
 
 ```text
@@ -117,8 +116,8 @@ When an MCP tool accepts connector settings, you can use environment references
 in those settings. `${VAR}` requires `VAR` to be set; `${var:NAME:default}`
 uses `default` when `NAME` is not set. The local gateway expands these references
 before it sends the request. A missing required variable returns
-`mcp.environment-missing`; keep the values in the host or process environment
-instead of putting secrets in tool arguments.
+`TS0260002`; keep the values in the host or process environment instead of
+putting secrets in tool arguments.
 
 See [Manage machine tokens](/docs/reference/cli#manage-machine-tokens) for list
 and revoke commands, or the [REST API machine-token endpoints](/docs/reference/rest-api#machine-token-endpoints)
@@ -239,10 +238,9 @@ After reloading the host:
    process, MCP handshake, server URL, and machine token.
 
 If a tool call returns `isError: true`, the MCP layer is reporting a failed tool
-call. The failure can come from the local gateway, an unreachable server, or a
-server-side refusal; a successful handshake or `tools/list` call does not prove
-that every operation will succeed. Inspect the returned `code`, `message`, and
-`params`, then check the server URL, token scope, and server state.
+call from the local gateway, an unreachable server, or a server-side refusal.
+Inspect the returned `code`, `message`, and `params`, then check the server URL,
+token scope, and server state.
 
 ## Tools
 
@@ -273,17 +271,12 @@ By default, the gateway exposes read-only tools:
 | `pipeline_snapshot` | Read the latest per-table snapshot progress. |
 | `pipeline_logs` | Read a bounded, secret-redacted pipeline log tail. |
 
-`pipeline_list` does not include draft-only pipelines. The gateway does not
-expose the Web draft workflow or streaming Data Preview in v0.8.
-
-For Sources, `artifact_get` omits connector `config` from the display YAML.
-Its content hash still identifies the full stored resource; do not use the
-display representation as a backup or reapply it as a complete definition.
+`pipeline_list` does not include draft-only pipelines. For Sources, `artifact_get` omits connector `config` from the display YAML. Its content hash still identifies the full stored resource; do not use the display representation as a backup or reapply it as a complete definition.
 
 `pipeline_status` separates `desiredState`, `displayState`, and runtime
 observation. A known pipeline without an observation returns `state: "NEW"`
 without `observedState` or `observedAt`. Metrics, snapshot, and explain can
-still return `monitor.no-observation`.
+still return `TS0400001`.
 
 ### Write tools
 
@@ -303,12 +296,12 @@ these additional tools. Enabling tools does not bypass server authorization.
 
 Connection test and discovery wait for the connector without a fixed request
 deadline. If a call is interrupted, inspect the stored test result or schema
-before retrying. Read the tool's returned outcome and coded errors; a
-successful protocol exchange alone does not establish a passed test.
+before retrying. Inspect the returned outcome and any error codes to confirm
+whether a connection test passed.
 
 ### Storage tools
 
-A matching v0.8 server and gateway add these read tools:
+A matching server and gateway expose these read tools:
 
 | MCP tool | Purpose |
 |---|---|
@@ -330,11 +323,13 @@ authorization rather than an ordinary session. Prefer
 [storage recovery](/docs/manage/storage-recovery) for reviewing recovery impact
 before confirming a rebuild.
 
-### Alert operations
+### Operations outside MCP
 
-Alert operations are exposed through [REST](/docs/reference/rest-api#alerts-and-notifications),
-not as MCP tools in this version. Use the [web workflow](/docs/manage/alerts)
-for configuration and notification tests.
+The MCP gateway does not expose alerts, web pipeline drafts, streaming Data
+Preview, Connector Center installs/uninstalls, `aggregate` check or repair,
+retry settings, AI provider settings, `run-progress`, or runtime log-level
+changes. Use the [REST API](/docs/reference/rest-api),
+[CLI](/docs/reference/cli), or web application for those operations.
 
 ### Pipeline history and explanations
 
@@ -363,8 +358,8 @@ expires after 10 minutes. Preserve resets, gaps, unavailable metrics, and
 See [History semantics](/docs/reference/rest-api#pipeline-history).
 
 `pipeline_explain` accepts `id` and interprets existing observation
-evidence. `NO_MATCH` does not prove healthy delivery. A missing observation
-returns `monitor.no-observation`; it is not a request to start the pipeline.
+evidence. `NO_MATCH` means no diagnostic rule matched; inspect status, lag, and
+target rows to verify delivery. A missing observation returns `TS0400001`.
 
 ### Browse data
 
@@ -373,11 +368,13 @@ They do not accept a database URI or a database query language. The source and
 collection name are required; `data_browser_find` also accepts optional
 `filter`, `sort`, and `limit` values:
 
-> **Data access boundary:** Data-browser tools are read-only, but they can
-> return source records to the MCP host. In this preview, data-browser access
-> does not have a separate permission and these reads do not create audit
-> events. Give the host a dedicated read-scoped token, restrict who can control
-> the host, and avoid sensitive sources while evaluating the integration.
+<Aside type="note" title="Data access boundary">
+Data-browser tools are read-only, but they can return source records to the MCP
+host. Data-browser access does not have a separate permission and these reads
+do not create audit events. Give the host a dedicated read-scoped token,
+restrict who can control the host, and avoid sensitive sources while evaluating
+the integration.
+</Aside>
 
 ```json
 {
@@ -417,13 +414,13 @@ adds, removes, or renames a tool.
 
 | Symptom | Meaning | Action |
 |---|---|---|
-| `cli.mcp-unavailable` (exit code `3`) | The CLI cannot find or start its sidecar, or Java 21 is unavailable. | Use the complete bundle, keep `bin` and `libexec` together, and verify `java -version`. |
+| `TS0330024` (exit code `3`) | The CLI cannot find or start its sidecar, or Java 21 is unavailable. | Use the complete bundle, keep `bin` and `libexec` together, and verify `java -version`. |
 | `TAPSTATE_TOKEN must be set` | The gateway did not receive a token through its environment. | Add `TAPSTATE_TOKEN` to the host environment; do not use `--token`. |
 | `MCP Server URL must use HTTPS unless host is loopback` | A remote server was configured with plain HTTP. | Use an HTTPS URL or test against a loopback server. |
-| `isError: true` with `control.unreachable` | The gateway could not reach the configured server. | Check the server URL, network path, and server logs. |
-| `isError: true` with `mcp.environment-missing` | A required `${VAR}` reference was not set. | Set the variable in the MCP host environment or use `${var:NAME:default}` when a default is safe. |
-| `isError: true` with `mcp.connector-spec-unavailable` | The gateway could not read the connector contract needed for the operation. | Check the connector ID and the server's connector registry. |
-| `isError: true` with `mcp.server-rejected` | The server returned a refusal without a more specific code. | Inspect the returned status and parameters, then correct the request or server state. |
+| `isError: true` with `TS0210005` | The gateway could not reach the configured server. | Check the server URL, network path, and server logs. |
+| `isError: true` with `TS0260002` | A required `${VAR}` reference was not set. | Set the variable in the MCP host environment or use `${var:NAME:default}` when a default is safe. |
+| `isError: true` with `TS0260001` | The gateway could not read the connector contract needed for the operation. | Check the connector ID and the server's connector registry. |
+| `isError: true` with `TS0260004` | The server returned a refusal without a more specific code. | Inspect the returned status and parameters, then correct the request or server state. |
 | Protocol error `-32602` | The host called an unknown tool or supplied invalid protocol parameters. | Refresh the tool list and use the exact tool name and input schema returned by the server. |
 
 The gateway writes protocol frames to stdout. Do not wrap it in a command that
@@ -432,8 +429,8 @@ host from completing the MCP handshake.
 
 ## Answer pipeline start checks
 
-These tools and decision arguments require the v0.8 gateway and server. See
-[upgrade requirements](/docs/releases/v0.8#before-upgrading).
+Start-check tools and decision arguments require a matching gateway and server
+version.
 
 `pipeline_start` can return an error result carrying `startChecks`. Read its
 findings and ask the person you act for to choose the offered action. Do not

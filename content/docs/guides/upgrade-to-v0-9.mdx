@@ -1,0 +1,170 @@
+---
+title: Upgrade to v0.9
+description: Upgrade a v0.8 three-layer installation in place to v0.9, validate breaking DSL and diagnostic changes, and opt in to CONFIG version 4
+ai:
+  kind: guide
+  id: upgrade-to-v0-9
+  maturity: preview
+  aliases: [v0.9 migration, upgrade from v0.8, v0.9 upgrade, CONFIG version 4]
+---
+
+Tapstate v0.9 opens existing **v0.8 three-layer installations** (`Configuration`,
+`Durable cache`, and `Application data`) directly. Plan a brief maintenance
+window to stop all members, take a consistent backup, validate `.tap.yml`
+definitions against v0.9 rules, and replace the server and CLI with `v0.9.0`.
+
+If you are still running the older **v0.7 single-store layout**, there is no
+in-place migration. Deploy a separate three-layer `v0.9.0` installation on three
+fresh databases and preserve your v0.7 databases and backups until cutover is
+verified. See [Upgrade to v0.8](/docs/guides/upgrade-to-v0-8) for the
+three-layer cutover pattern.
+
+## Compatibility changes
+
+- **Canonical `TS…` diagnostic codes.** Many first-party diagnostics now use
+  canonical `TS…` codes across CLI, REST, MCP, and web responses. Historical
+  stored reports keep their recorded codes, and upstream connectors retain their
+  own diagnostic identifiers. Update code-based matching in scripts and alerts
+  for migrated diagnostics while retaining legacy code matching for historical
+  reports.
+- **Source-to-Pipeline parameter inheritance removed.** Pipelines no longer
+  inherit general connector parameters from their `Source` resource; declare
+  pipeline source options under `source[].nodeConfig`. Boolean `preImage` is
+  the sole exception carried from Source into new captures; when omitted on a
+  newly created CDC Source, tapstate defaults `preImage: true` only when the
+  connector declares boolean `preImage` and the connection probe confirms
+  support. Retained shared captures created without pre-images return
+  `TS0480046` if a pipeline requires them.
+- **Withdrawn connector default bindings.** ApsaraDB, PolarDB, and TencentDB
+  connector IDs are no longer in the official connector set. Review
+  [Supported connectors](/docs/connectors) before upgrading workspaces that
+  referenced those IDs.
+- **New `aggregate` full-load requirement.** Pipelines containing an `aggregate`
+  step require `on_full_load: clear` or `fail` on the target (`TS0500012`).
+- **Optional CONFIG version 4 activation.** New `v0.9` installations initialize
+  with `dataVersion: 4`, enabling first-clearing-Stop settlement automatically.
+  Existing `v0.8` installations keep their existing Configuration schema version
+  (`1` to `3`) until you explicitly run offline
+  `migrate --enable-first-clearing-stop`. Activating version `4` is one-way:
+  `v0.8.0` servers refuse to open a version `4` Configuration database with
+  `migration.data-newer-than-binary` (`TS0420001` in `v0.9`).
+- **Retired Cluster node alert.** The built-in Cluster node unavailable alert is
+  removed from the alert catalog; existing active episodes end administratively
+  while alert history is preserved.
+- **Matching `v0.9.0` CLI and server required.** Upgrade the CLI and server
+  together so new commands (`aggregate`, TUI workbench, connector upload,
+  observability fields) match the server API.
+
+## Before you begin
+
+- Record your current `v0.8` server image tag or binary digest, JVM flags,
+  installation directory path, custom CA bundles, and active pipeline IDs.
+- Install the [v0.9.0 CLI](/docs/overview/install) separately so you can
+  validate `.tap.yml` workspaces before stopping the server.
+- Schedule a maintenance window to stop all `v0.8` server members cleanly and
+  back up **Configuration** (including its encryption keyring), **Durable
+  cache**, any separate Nest state databases, and the installation directory
+  together. Do not mix `v0.8` and `v0.9` members in the same cluster.
+
+## 1. Validate workspace files with the v0.9.0 CLI
+
+Run offline validation against your local `.tap.yml` workspace before upgrading
+the server:
+
+```bash
+tapstate validate
+```
+
+Review and update the following items:
+
+- Move any pipeline-level source connector options that previously relied on
+  `Source` inheritance into `source[].nodeConfig`.
+- Confirm whether CDC pipelines require `preImage: true` on their source
+  captures, and plan a fresh capture if an existing retained shared capture
+  lacks pre-images (`TS0480046`).
+- Replace or retire any connections using removed ApsaraDB, PolarDB, or
+  TencentDB connector IDs.
+- Update automation scripts and log monitors to match canonical `TS…` error
+  codes.
+- If adding `aggregate` steps, configure `on_full_load: clear` or `fail` on the
+  destination.
+
+## 2. Back up and upgrade the server
+
+1. If your cutover window requires stopping pipelines individually before
+   shutting down the server, stop each pipeline while preserving checkpoints
+   using `tapstate stop <pipeline-id> --keep-state` (or **Stop and keep state**
+   in the web application; plain `tapstate stop <pipeline-id>` clears
+   checkpoints and operator state by default). Then stop every `v0.8` server
+   member gracefully and confirm all processes have exited.
+2. Take a consistent backup of the **Configuration** database (including
+   `cluster_keys`), **Durable cache**, any custom Nest state databases, and the
+   OP installation directory (`stage.json`, `configuration.uri`, and CA files).
+3. Replace the server container image (`ghcr.io/tapstate/tapstate:0.9.0`) or
+   unpacked `tapstate-op` distribution while keeping the **same installation
+   directory and storage settings**.
+4. *(Optional, only if prompted by `TS0470019`)* Record Configuration component
+   identity while all writers remain stopped:
+
+   ```bash
+   ./bin/tapstate-server migrate --prepare-config-component-identity \
+     --tapstate.installation.directory=/var/lib/tapstate/installation
+   ```
+
+5. *(Optional)* Enable first-clearing-Stop settlement (commits Configuration
+   schema version `4`) only after confirming all old processes are stopped and
+   backed up:
+
+   ```bash
+   ./bin/tapstate-server migrate --enable-first-clearing-stop \
+     --tapstate.installation.directory=/var/lib/tapstate/installation
+   ```
+
+   Skip this step if you want the option to roll back to `v0.8` without
+   restoring the Configuration database backup.
+
+6. Start the `v0.9.0` server(s) against the existing installation directory and
+   check startup health:
+
+   ```bash
+   curl -s http://127.0.0.1:8080/version
+   curl -s http://127.0.0.1:8080/healthz
+   ```
+
+   `GET /version` reports `"version":"0.9.0"` and `"dataVersion"` (`4` if
+   first-clearing-Stop is enabled, or your preserved `v0.8` version `1` to `3`).
+
+## 3. Verify connectors and pipelines
+
+1. Sign in with the `v0.9.0` CLI or web application and verify installed
+   connectors in **Connector center** or `tapstate connectors`. Register or
+   upload any optional Preview connectors (such as `db2` or `db2i`) if needed.
+2. Test critical source connections and inspect **Settings** > **State store**
+   to verify all three storage layers are healthy.
+3. Re-apply updated `.tap.yml` definitions if needed, start a canary pipeline,
+   and inspect `GET /api/pipelines/{id}/run-progress`, `cdc.delivery.avg`, logs,
+   and actual destination rows before resuming remaining workloads.
+
+## Roll back to v0.8
+
+- **If you did not run `migrate --enable-first-clearing-stop`:** Stop all `v0.9`
+  server members cleanly. Reuse the existing databases directly only if no
+  `v0.9`-only features (such as `aggregate` pipelines) were applied **and** you
+  have confirmed the rollback `v0.8.0` build can read any diagnostic formats
+  written during the upgrade window (for example by connection tests or
+  validation reports). If you cannot confirm diagnostic compatibility, restore
+  the pre-upgrade backup below before restarting `v0.8.0`. Reconcile any source
+  or target writes made during the upgrade window.
+- **If you activated Configuration schema version `4`:** `v0.8.0` refuses to
+  open a version `4` Configuration store with `migration.data-newer-than-binary`
+  (`TS0420001` in `v0.9`). Stop and isolate all `v0.9` members, restore the
+  complete pre-upgrade backup taken in [step 2](#2-back-up-and-upgrade-the-server)
+  (including any custom Nest state databases), then restart `v0.8.0` and verify
+  source positions and target rows before resuming work.
+
+## Related pages
+
+- [v0.9 release notes](/docs/releases/v0.9)
+- [State and storage](/docs/concepts/storage)
+- [Install the CLI](/docs/overview/install)
+- [Upgrade to v0.8](/docs/guides/upgrade-to-v0-8)

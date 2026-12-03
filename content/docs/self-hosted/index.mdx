@@ -33,22 +33,25 @@ You do not need to install the CLI separately to run the playground. The
 | Place or move Nest state in the v0.7 layout | [Move Nest state](/docs/guides/move-nest-state) |
 | Monitor runs, logs, and Prometheus or OTLP exports | [Observe self-hosted pipelines](/docs/self-hosted/observe-pipelines) |
 | Diagnose CLI, Docker playground, and server issues | [Troubleshoot self-hosted deployments](/docs/self-hosted/troubleshooting) |
-| Plan a separate v0.8 installation or back up v0.7 | [Upgrade to v0.8](/docs/guides/upgrade-to-v0-8) |
+| Upgrade a v0.8 server or migrate from v0.7 | [Upgrade to v0.9](/docs/guides/upgrade-to-v0-9) |
 
 These procedures assume you control the server and its storage. Plan database
 access, credentials, network exposure, monitoring, backups, and recovery for
-your environment. A successful playground run does not establish production
-capacity or availability.
+your environment. For bare-metal or VM deployments without Docker, the
+on-premises server archive packages the server, MongoDB connectors, and the
+`tapstate-ctl` lifecycle controller (`start`, `stop`, `restart`, `status`,
+`logs --follow`).
 
 ### Web interface in self-hosted deployments
 
-Self-hosted v0.8 servers bundle the same Cluster web workbench documented in
+Self-hosted servers bundle the same Cluster web workbench documented in
 [Manage data sources](/docs/guides/manage-data-sources),
 [Build a pipeline](/docs/guides/build-a-pipeline) (**Pipeline builder** and
 **DAG Designer**), [Observe a pipeline](/docs/guides/observe-a-pipeline)
 (**Views**, **Monitoring**, and **Logs**),
 [Validate pipeline data](/docs/guides/validate-pipeline-data), and
-[Alerts and notifications](/docs/manage/alerts). Four areas differ from Cloud:
+[Alerts and notifications](/docs/manage/alerts), plus **Connector center** for
+installing and managing connectors. Four areas differ from Cloud:
 
 - **No Cloud organization console:** Self-hosted servers open directly into the
   Cluster workbench without organization switching, billing, cluster
@@ -58,16 +61,17 @@ Self-hosted v0.8 servers bundle the same Cluster web workbench documented in
   to bind three MongoDB databases (creating the default `views` destination
   instead of `atlas-store`) and uses local username/password sign-in instead of
   Cloud SSO or one-click sample presets.
-- **AI assistance:** Built-in **Tapstate AI** in the builder is available only
-  in Cloud; self-hosted deployments connect external AI assistants through
+- **AI assistance:** Built-in **Tapstate AI** in **Pipeline builder** uses a
+  shared administrator-configured OpenAI-compatible provider (**Chat Completions**
+  or **Responses API**) with keys stored encrypted in the **Configuration**
+  database. You can also connect external AI agents through
   [MCP integration](/docs/reference/mcp).
 - **Alert delivery and destinations:** Self-hosted **Alert configuration**
   provides local Email (SMTP) and HTTPS Webhook receivers and subscription
   routes. Database preparation remains shared in the
-  [connector guides](/docs/connectors). Older v0.7 servers use an earlier web
-  application layout.
+  [connector guides](/docs/connectors).
 
-[![Self-hosted v0.8 Cluster workbench Overview showing live source-to-view pipeline flow and workspace navigation](/images/self-hosted/workbench-overview.png)](/images/self-hosted/workbench-overview.png)
+[![Self-hosted Cluster workbench Overview showing live source-to-view pipeline flow and workspace navigation](/images/self-hosted/workbench-overview.png)](/images/self-hosted/workbench-overview.png)
 
 For workspace YAML authoring, each connector guide includes CLI/YAML examples
 after its Web walkthrough. Use
@@ -76,9 +80,10 @@ inspection and metrics export.
 
 ## CLI and automation
 
-Use the CLI for offline workspace generation and validation, or connect it to
-a self-hosted server for scripts, automation, and manual administration.
-The server may run locally or on a remote host you administer.
+Use the CLI for offline workspace generation and validation, the full-screen
+terminal workbench (`tapstate`), or connected scripts and manual administration
+against a self-hosted server. The server can run locally or on a remote host
+you administer.
 
 The CLI does not provide Cloud account sign-in. Cloud Clusters use managed
 browser sessions and do not accept the CLI's bearer-token authentication.
@@ -96,21 +101,23 @@ login gateway. For Cloud, use the [Web workflow](/docs/quickstart).
 | Connect a local MCP-compatible agent | [MCP integration](/docs/reference/mcp) |
 | Generate configuration with an assistant | [Use tapstate docs with AI](/docs/for-ai/authoring) |
 
-Offline validation does not test database access or prove that a resource is
-supported by another deployment. Use the client and schema for your target
-server release.
+Offline validation checks file syntax and references only; it does not test
+database access or verify server capabilities. Match your CLI and schema
+version to your target server release.
 
 ## Upgrade an existing deployment
 
 Read the guide for your target version before replacing server or connector
-artifacts. The v0.8 three-layer storage layout requires a separate installation
-and has no automatic migration from the older v0.7 metadata layout. Review
+artifacts. Existing v0.8 three-layer installations upgrade to v0.9 in place
+with optional CONFIG version 4 activation; upgrading from the older v0.7
+single-store layout still requires a separate three-layer installation. Review
 backup, storage preparation, and rollback requirements before cutover.
 
+- [Upgrade to v0.9](/docs/guides/upgrade-to-v0-9)
 - [Upgrade to v0.8](/docs/guides/upgrade-to-v0-8)
 - [Upgrade to v0.7](/docs/guides/upgrade-to-v0-7)
 - [Upgrade to v0.6](/docs/guides/upgrade-to-v0-6)
 
-Use [v0.8 release notes](/docs/releases/v0.8) for version-specific changes and
+Use [v0.9 release notes](/docs/releases/v0.9) for version-specific changes and
 limits. These server upgrade procedures are separate from managing a hosted
 [Cloud Cluster](/docs/manage/clusters).

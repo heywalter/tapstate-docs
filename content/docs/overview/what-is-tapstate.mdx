@@ -33,7 +33,12 @@ Capture loads an initial snapshot and, when the connector supports it, follows c
 
 ### Transform
 
-Pipelines can filter, map, run JavaScript, merge streams with `union`, expand arrays with `unwind`, and assemble related tables into live documents with `nest`. A restricted SQL `join` combines a driving stream with dimension tables; see [Transform reference](/docs/reference/transforms#join) for key and input requirements.
+Pipelines can filter, map (including soft deletes), run JavaScript, merge
+streams with `union`, expand arrays with `unwind`, assemble related tables and
+rollup summaries into live documents with `nest`, and maintain grouped totals
+with `aggregate`. A restricted SQL `join` combines a driving stream with
+dimension tables; see [Transform reference](/docs/reference/transforms) for
+field and input requirements.
 
 ### Serve
 
@@ -51,7 +56,7 @@ Use tapstate Cloud to manage organizations, Clusters, and billing in the organiz
 </Tab>
 <Tab value="Self-hosted">
 
-Run the open-source engine on your own servers or start locally with the Docker playground in the [local quickstart](/docs/overview/quickstart). See [Self-hosting](/docs/self-hosted) and [Release notes](/docs/releases/v0.8) for setup, CLI/MCP automation, and version-specific behavior.
+Run the open-source engine on your own servers or start locally with the Docker playground in the [local quickstart](/docs/overview/quickstart). See [Self-hosting](/docs/self-hosted) and [Release notes](/docs/releases/v0.9) for setup, CLI/MCP automation, and version-specific behavior.
 
 </Tab>
 </Tabs>
@@ -69,7 +74,7 @@ Start with a quickstart, inspect the architecture, or go straight to preparing y
 <CardGrid>
   <LinkCard
     title="Cloud quickstart"
-    description="Connect Atlas, add sample databases, and run an Order 360 view in Cloud."
+    description="Initialize Hosted store, add sample databases, and run an Order 360 view in Cloud."
     href="/docs/quickstart"
   />
   <LinkCard

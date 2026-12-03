@@ -104,19 +104,19 @@ Choose retention, replay, and recovery settings for the workload and deployment 
 <Tabs items={["Cloud", "Self-hosted"]} groupId="deployment" persist label="Deployment">
 <Tab value="Cloud">
 
-- **Storage provisioning:** Tapstate supplies **Configuration**; you connect MongoDB Atlas for **Durable cache** and **Application data** ([Connect storage](/docs/quickstart#2-connect-storage)).
-- **Default view target:** `atlas-store`, backed by your Atlas Application data database.
-- **Custom Nest state database:** Managed automatically in Durable cache. Authored `nest.state` blocks are rejected with `control.state-database-unavailable`.
+- **Storage provisioning:** Tapstate supplies **Configuration**; use **Hosted store** (experimental Atlas M10 instance up to 10 GB) or connect your own MongoDB Atlas deployment for **Durable cache** and **Application data** ([Connect storage](/docs/quickstart#2-connect-storage)).
+- **Default view target:** `atlas-store`, backed by your Atlas Application data database. Ordinary Source reads redact credentials; a signed-in user with workload-write access can retrieve the audited full MongoDB connection URI via `POST /api/state-store/{id}/connection-uri` (read-only sessions receive `403 Forbidden`).
+- **Custom Nest state database:** Managed automatically in Durable cache. Authored `nest.state` blocks are rejected with `TS0210022`.
 - **Backups and security boundary:** Review [Data security and responsibilities](/docs/manage/data-responsibilities) for what tapstate manages versus what you own in Atlas.
 
 </Tab>
 <Tab value="Self-hosted">
 
 - **Storage provisioning:** You bind all three databases on a MongoDB replica set or Atlas cluster during setup ([Initialize storage](/docs/guides/bootstrap-and-auth#initialize-storage)).
-- **Default view target:** `views` (defaults to `tapstate_views`, separate from `tapstate_cache`).
+- **Default view target:** `views` (defaults to `tapstate_views`, separate from `tapstate_cache`). Ordinary Source reads redact credentials; a signed-in human administrator can retrieve the audited full MongoDB connection URI via `POST /api/state-store/{id}/connection-uri`.
 - **Custom Nest state database:** Optional `nest.state.database` on the Durable cache connection. It cannot name Configuration, Application data, or a MongoDB system database.
 - **Backups and security boundary:** Server operators own backups, keyrings, network isolation, and recovery ([Self-hosting](/docs/self-hosted)).
-- **Local playground and upgrades:** The Docker playground uses an unauthenticated MongoDB container for evaluation only, where separate database names are not a security boundary. Upgrading from an older single-store v0.7 layout (`dataVersion: 12`) requires a separate three-layer installation with no automatic migration. See [Upgrade to v0.8](/docs/guides/upgrade-to-v0-8) and [Upgrade to v0.7](/docs/guides/upgrade-to-v0-7).
+- **Local playground and upgrades:** The Docker playground uses an unauthenticated MongoDB container for evaluation only, where separate database names are not a security boundary. Upgrading a v0.8 three-layer installation is supported in place (with optional CONFIG version 4 activation); upgrading from an older single-store v0.7 layout (`dataVersion: 12`) still requires a separate three-layer installation with no automatic migration. See [Upgrade to v0.9](/docs/guides/upgrade-to-v0-9) and [Upgrade to v0.8](/docs/guides/upgrade-to-v0-8).
 
 </Tab>
 </Tabs>

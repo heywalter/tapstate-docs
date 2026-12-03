@@ -8,11 +8,11 @@ ai:
   aliases: [Nest state database, state.database, migrate Nest state]
 ---
 
-This procedure applies to the **v0.7 self-hosted storage layout**. On
-three-layer v0.8 installations, `state.database` selects a database name on the
-bound Durable cache connection (`tapstate_cache` by default, separate from the
-`views` / `tapstate_views` Application data database), and copying collections
-or changing a binding is not a supported placement migration. See
+This procedure applies to the **legacy v0.7 self-hosted storage layout**. On
+three-layer installations, `state.database` selects a database name on the bound
+Durable cache connection (`tapstate_cache` by default, separate from the `views`
+/ `tapstate_views` Application data database), and copying collections or
+changing a binding is not a supported placement migration. See
 [State and storage](/docs/concepts/storage) and
 [runtime storage recovery](/docs/manage/storage-recovery).
 
@@ -81,7 +81,7 @@ server process retains the existing map configuration.
    backup until the pipeline has processed normal traffic without error.
 
 A process that still has the old map placement refuses the change with
-`nest.state-database-changed-while-running`.
+`TS0490017`.
 
 ### Copy the selected state
 

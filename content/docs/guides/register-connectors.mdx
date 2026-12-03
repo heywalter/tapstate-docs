@@ -1,70 +1,75 @@
 ---
 title: Register and test connectors
-description: Register connector JARs, apply connection resources, test connectivity, and discover source schemas
+description: Install or register connector JARs, apply connection resources, test connectivity, and discover source schemas
 ai:
   kind: guide
   id: register-and-test-connectors
   maturity: preview
-  aliases: [tapstate register connector, tapstate connection test, tapstate discover schema]
+  aliases: [tapstate register connector, tapstate connection test, tapstate discover schema, Connector center]
 ---
 
 Registration makes executable connector code available to a running tapstate
-server. Use this guide only when the server does not already have the connector
-artifact you need. Validation, registration, and connection testing answer
-different questions:
+server. Use this guide when you need to install an additional connector, upgrade
+a connector version, or register a local JAR on a self-hosted server.
+Validation, registration, and connection testing answer different questions:
 
-| Check | What it proves |
+| Check | What it checks |
 |---|---|
-| `tapstate validate` | Resource grammar, references, declared modes, and recognized provided field types or enum values are acceptable offline. |
-| `register` and `connectors` | The server accepted a connector artifact and exposes it through the online catalog. |
+| `tapstate validate` | Resource grammar, references, declared modes, and recognized catalog field types or enum values offline. |
+| `register` / **Connector center** / `connectors` | The server accepted a connector artifact and exposes it in the online catalog. |
 | `test` | The registered connector ran its own checks against the supplied endpoint and credentials. |
-| `discover-schema` | A source connection can enumerate objects and return a model. |
+| `discover-schema` | A source connection can enumerate objects and return a table schema. |
 
-Offline validation can accept a resource when catalog-required fields are
-missing, connector-specific keys are unknown, or environment-variable values
-are unresolved. It never opens a network connection.
+Offline validation never opens a network connection and can accept unknown
+connector-specific keys or unresolved environment variables.
 
 ## When registration is required
 
-Whether you need to register a connector depends on how the server is deployed:
+Whether you need to install or register a connector depends on how the server is deployed:
 
-- **Cloud Clusters:** stage a fixed connector set automatically. Separately registered connectors such as `db2i` are outside the standard Cloud set.
-- **Self-hosted container, binary, and JAR deployments:** the original `ghcr.io/tapstate/tapstate:0.8.0` release image and standalone distributions require you to supply connector JARs. [Prepare the MongoDB connector](#prepare-the-initial-storage-connector) before saving storage settings. Once you can sign in, inspect the catalog (`connectors -o json`) and register any additional source connectors via the CLI or API.
-- **Local quickstart:** no manual registration is required for MySQL, PostgreSQL, or MongoDB. The local quickstart uses those bundled/registered connectors before applying the sample workspace. Oracle, SQL Server, Db2 LUW, and Db2 for i are not part of the demo.
-- **New server deployments:** register each missing connector artifact before applying connections that reference it. Run `connectors -o json` to inspect the catalog; if a connector is absent, register it by published ID (`register <id>`) or upload a local JAR.
+- **Cloud Clusters:** stage the standard connector set automatically. Separately registered connectors such as `db2i` are outside the default Cloud set.
+- **Self-hosted Docker image (`ghcr.io/tapstate/tapstate:0.9.0`):** bundles `mongodb`, `mongodb-atlas`, `mysql`, `postgres`, `oracle`, `sqlserver`, and `aws-rds-mysql` out of the box. Install additional supported connectors (such as `db2`, `db2i`, or `mysql-pxc`) or upgrade versions through **Connector center**, `TAPSTATE_CONNECTORS_SEED_DIR`, or `tapstate register`.
+- **On-premises server archive (`tapstate-op`):** bundles `mongodb` and `mongodb-atlas` by default (plus any connectors selected when building the archive). Add extra connectors via **Connector center**, the work directory's `connectors/` folder, or `tapstate register`.
+- **Local quickstart:** uses the connectors bundled in the server image automatically; no manual registration is required for MySQL, PostgreSQL, or MongoDB.
+- **Minimal JAR deployments without bundled connectors:** [seed the MongoDB connector](#prepare-the-initial-storage-connector) in `TAPSTATE_CONNECTORS_SEED_DIR` before initializing storage, then install remaining source connectors after sign-in.
 - **Upgrades from prior versions:**
-  - Existing registered connectors persist in the backend store across in-place server image updates on the same storage layout. Deploying a separate three-layer `v0.8` installation ([Upgrade to v0.8](/docs/guides/upgrade-to-v0-8)) uses fresh databases and requires seeding or registering needed connectors again.
-  - A server upgrade does not install a newly needed connector. Register it before use.
-  - Re-registering identical bytes is a safe no-op with `newlyRegistered: false`. For a different JAR, retain the old artifact, test the replacement, and plan affected pipeline restarts.
-- **Pre-seeded offline deployments:** a server started with connector artifacts in its seed directory (`TAPSTATE_CONNECTORS_SEED_DIR`, default `/var/lib/tapstate/connectors`) scans and registers those artifacts automatically at startup.
+  - Existing registered connectors persist across in-place upgrades on the same storage layout. Running pipelines stay pinned to their current connector version until restarted.
+  - Re-registering identical bytes is a safe no-op with `newlyRegistered: false`. Before upgrading a connector used by live pipelines, inspect active usages in **Connector center** (`GET /api/connector-center/{id}/versions/{sha256}/usages`) and plan pipeline restarts.
 
-After you connect and sign in, run `connectors -o json` to inspect the server's
-catalog. If the connector artifact you need is already available, skip
-the registration step and continue with [Apply the connections](#apply-the-connections).
+After signing in, open **Connector center** in the web workbench or run
+`connectors -o json` in the CLI to inspect installed connectors. If the
+connector you need is already installed, continue with
+[Apply the connections](#apply-the-connections).
+
+## Install and upgrade in Connector center
+
+On self-hosted servers, administrators can open **Connector center** in the web
+workbench to manage connector versions without restarting the server:
+
+- **Download or update:** Select **Download** or **Update** on a supported
+  connector to hot-install a published artifact (backed by
+  `POST /api/connector-center/{id}:download`).
+- **Upload a local JAR:** Upload a verified connector JAR directly in air-gapped
+  or custom environments (`POST /api/connector-center:upload`).
+- **Active pipeline isolation:** Running pipelines keep using the connector
+  version they started with until you stop and start them on the new version.
 
 ## Prepare the initial storage connector
 
-A fresh self-hosted v0.8.0 installation needs the MongoDB connector before you
-save its storage settings. Waiting until after sign-in to register this
-connector can prevent setup from completing.
+If you run a minimal server build that does not bundle the MongoDB connector,
+stage `mongodb-connector.jar` before saving storage settings:
 
 1. Obtain the MongoDB connector artifact from the
-   [connector preview release](https://github.com/tapstate/tapstate/releases/tag/connectors-preview).
-   Match its file size and SHA-256 to the `mongodb` entry in the
-   [v0.8.0 connector lock](https://github.com/tapstate/tapstate/blob/v0.8.0/deploy/cloud/connectors.lock.json).
-   Verify the downloaded file before using it; do not substitute an unverified
-   newer artifact if the locked asset is unavailable.
+   [connector preview release](https://github.com/tapstate/tapstate/releases/tag/connectors-preview)
+   and verify its SHA-256 against the release's `connectors-preview-checksums.txt`.
 2. Place the verified JAR in the server's connector seed directory, selected by
-   `TAPSTATE_CONNECTORS_SEED_DIR` (default `/var/lib/tapstate/connectors`). Give
-   the server's OS account read access. For Docker, mount the directory at that
-   path inside the container; a file on the host alone is not visible to it.
-3. Start the server with that seed directory available, then complete
-   [storage initialization](/docs/guides/bootstrap-and-auth#initialize-storage)
+   `TAPSTATE_CONNECTORS_SEED_DIR` (default `/var/lib/tapstate/connectors`), with
+   read permissions for the server OS account. For Docker, mount that directory
+   into the container at `/var/lib/tapstate/connectors`.
+3. Start the server, complete
+   [storage initialization](/docs/guides/bootstrap-and-auth#initialize-storage),
    and create the first administrator.
-4. Sign in and run `connectors -o json` to confirm registration. Register other
-   source connectors as needed before creating their connections.
-
-The local quickstart prepares its initialization connector automatically.
+4. Sign in and confirm registration in **Connector center** or `connectors -o json`.
 
 ## Before you begin
 
@@ -73,20 +78,18 @@ The local quickstart prepares its initialization connector automatically.
 
 ## Official preview connector artifacts
 
-The v0.8 server accepts the following 18 connector IDs, adding `db2i` to
-v0.7's 17. For Db2 for i, use the
-[matching v0.8 CLI and server](/docs/releases/v0.8#before-upgrading).
-Registration acceptance does not certify every managed service or database version:
+The server accepts the following supported connector IDs. Acceptance at
+registration does not certify every managed service variant or database version:
 
 | Database | Downloadable IDs | Accepted connector IDs | Direction |
 |---|---|---|---|
-| MySQL | `mysql`, `aws-rds-mysql` | `mysql`, `aliyun-rds-mysql`, `aws-rds-mysql`, `polar-db-mysql`, `mysql-pxc` | Read; managed-service validation varies. |
-| PostgreSQL | `postgres` | `postgres`, `aliyun-rds-postgres`, `aliyun-adb-postgres`, `polar-db-postgres`, `tencent-db-postgres` | Read. |
-| MongoDB | `mongodb`, `mongodb-atlas` | `mongodb`, `mongodb-atlas`, `aliyun-db-mongodb`, `tencent-db-mongodb` | Read and write; see the Atlas guide for deployment requirements. |
+| MySQL | `mysql`, `aws-rds-mysql` | `mysql`, `aws-rds-mysql`, `mysql-pxc` | Read; `aws-rds-mysql` is source-only. |
+| PostgreSQL | `postgres` | `postgres` | Read. |
+| MongoDB | `mongodb`, `mongodb-atlas` | `mongodb`, `mongodb-atlas` | Read and write; see the [MongoDB and Atlas guide](/docs/connectors/mongodb). |
 | Oracle | `oracle` | `oracle` | Read. |
 | SQL Server | `sqlserver` | `sqlserver` | Read. |
-| Db2 LUW | `db2` | `db2` | Source-only. |
-| Db2 for i | `db2i` | `db2i` | Source-only; v0.8, separately registered. |
+| Db2 LUW | `db2` | `db2` | Source-only (Preview). |
+| Db2 for i | `db2i` | `db2i` | Source-only (Preview, separately registered). |
 
 Artifacts are published through the floating [connector preview release](https://github.com/tapstate/tapstate/releases/tag/connectors-preview).
 The Oracle JAR bundles `ojdbc8`, `orai18n`, and `xdb` under the Oracle Free Use Terms;
@@ -101,34 +104,34 @@ Check database preparation and limitations in each connector guide before use.
 ## Current preview registration boundary
 
 The public guides cover MySQL, PostgreSQL, Oracle, SQL Server, Db2 LUW, and
-Db2 for i as sources, with MongoDB as the operational-state target.
+Db2 for i as sources, with MongoDB and MongoDB Atlas as operational-state targets.
 
 In Cloud, `serve.sync` accepts only `mongodb` or `mongodb-atlas` targets.
 Self-hosted deployments use the registered catalog's sink capability, subject
-to source-only restrictions. Db2 LUW, Db2 for i, and `aws-rds-mysql` are source-only in both
-modes. The server rejects these as a sync target with
-`dsl.unsupported-target-connector`, even when the `aws-rds-mysql` catalog entry
-reports sink capability. Allowing a connector does not certify its write behavior.
+to source-only restrictions. Db2 LUW (`db2`), Db2 for i (`db2i`), and
+`aws-rds-mysql` are source-only in both modes. The server rejects them as sync
+targets with `TS0010026`, even if a catalog entry reports sink capability.
 
-Registering an artifact with an unaccepted connector ID returns
-`connector.not-official`; the server does not register it. The same boundary
-applies when a server scans a connector seed directory.
+Registering an artifact with an unaccepted connector ID fails with `TS0060008`,
+both through `register` and when scanning `TAPSTATE_CONNECTORS_SEED_DIR`.
 
 In a cluster, register through one entry member. Concurrent registration of the
-same connector can produce `connector.ambiguous-registration`; avoiding
-concurrent seeding does not repair an already duplicated registry.
+same connector can fail with `TS0060005`; stop concurrent seeding and inspect
+the registry before retrying.
 
-## Register connector artifacts
+## Register connector artifacts via CLI
 
 Registering a connector requires an authenticated administrator session (`login admin`).
 
 ### Register by published ID
 
-You can download and register official connectors directly by ID without manually fetching JAR files:
+Download and register official connectors directly by ID without manually fetching JAR files:
 
 ```bash
 tapstate -w work
 ```
+
+Press `F6` to open Shell:
 
 ```text
 connect http://127.0.0.1:8080
@@ -142,31 +145,34 @@ register db2 -o json
 connectors -o json
 ```
 
-The CLI resolves and downloads the exact published artifact from the GitHub `connectors-preview`
-release, verifies its integrity, and uploads it to the server. Automatic download
-by ID supports `mysql`, `postgres`, `mongodb`, `mongodb-atlas`, `aws-rds-mysql`,
-`oracle`, `sqlserver`, and `db2`; v0.8 also supports `db2i`.
-Register only the artifacts you need. For an
-accepted ID without a download entry, pass a local JAR as described below.
-To route downloads through an internal HTTPS mirror, set the `TAPSTATE_CONNECTORS_URL` environment
-variable in your CLI environment.
+The CLI downloads the published artifact from the GitHub `connectors-preview`
+release, verifies its byte length and SHA-256 digest, and uploads it to the
+server. Automatic download by ID supports `mysql`, `postgres`, `mongodb`,
+`mongodb-atlas`, `aws-rds-mysql`, `oracle`, `sqlserver`, `db2`, and `db2i`.
+For an accepted ID without a download entry (such as `mysql-pxc`), pass a local
+JAR as described below. To route downloads through an internal HTTPS mirror,
+set `TAPSTATE_CONNECTORS_URL` in your CLI environment.
 
-The preview assets can change independently of a versioned server release.
-Use a current CLI with matching size and digest metadata. If integrity checks
-fail, do not disable verification or substitute an untrusted JAR.
+Preview assets can update independently of a versioned server release. Keep
+your CLI current so its digest metadata matches. If integrity checks fail, do
+not disable verification or substitute an untrusted JAR.
 
 ### Register from a local file or directory
 
-You can also stage JAR files locally. When a path is passed to `register`, local files take precedence over published IDs:
+You can also stage JAR files locally. When a path is passed to `register`, local
+files take precedence over published IDs:
 
 ```text
 register ../connector-artifacts/mysql-connector.jar -o json
 register ../connector-artifacts/ -o json
 ```
 
-A registration result includes the connector ID, content hash, PDK API version when declared, source, and `newlyRegistered`. Registering the identical artifact again is an idempotent no-op with `newlyRegistered: false`.
+A registration result includes the connector ID, content hash, PDK API version
+when declared, source, and `newlyRegistered`. Registering identical bytes again
+is an idempotent no-op with `newlyRegistered: false`.
 
-Passing a directory to `register` uploads every direct `*.jar` child. The batch fails if any artifact fails, so review every returned item.
+Passing a directory to `register` uploads every direct `*.jar` child. The batch
+fails if any artifact fails, so review every returned item.
 
 ## Apply the connections
 
@@ -178,9 +184,11 @@ get orders_source
 get operational_state
 ```
 
-`apply` reparses and validates the YAML on the server. It reports each artifact as `CREATED`, `UPDATED`, or `UNCHANGED`.
+`apply` reparses and validates the YAML on the server. It reports each artifact
+as `CREATED`, `UPDATED`, or `UNCHANGED`.
 
-Environment-variable interpolation happens in the CLI before upload. Confirm the variables are set in the CLI process and avoid printing resolved secrets.
+Environment-variable interpolation happens in the CLI before upload. Confirm the
+variables are set in the CLI process and avoid printing resolved secrets.
 
 ## Test a connection
 
@@ -198,11 +206,13 @@ The report contains:
 - optional message, reason, solution, and connector error code;
 - `testedAt` as epoch milliseconds.
 
-A warning does not fail the overall outcome. A failed check produces `outcome: FAILED`. If the connector throws instead of returning checks, tapstate returns a coded connector test failure.
+A warning does not fail the overall outcome. A failed check produces
+`outcome: FAILED`. If the connector throws instead of returning checks, tapstate
+returns a coded connector test failure (`TS0060001`).
 
-The CLI waits for the server to finish connection testing and schema discovery;
-these requests no longer have a 30-second client read deadline. You can cancel
-the wait. Connector, proxy, and connection-establishment limits still apply.
+The CLI waits for the server to finish connection testing and schema discovery
+without a 30-second client timeout. Connector, proxy, and connection limits
+still apply.
 
 Read the most recently stored report without testing again:
 
@@ -210,7 +220,8 @@ Read the most recently stored report without testing again:
 test-result orders_source -o json
 ```
 
-In the current preview's interactive REPL, a failed line does not end the session. Inspect the report's `outcome`; do not treat the session's eventual exit as the connection-test result.
+In a scripted REPL session, inspect the report's `outcome` explicitly rather
+than relying on the session's final exit status alone.
 
 ## What to expect with a placeholder address
 
@@ -222,7 +233,8 @@ should either:
 - return a normal report with `outcome: FAILED`; or
 - return a coded connector test error if the connector cannot produce a report.
 
-It must not be documented as connected. The exact failed check and timeout are connector-controlled. Use placeholder addresses only to verify negative-path behavior, never as a substitute for a representative staging test.
+Use placeholder addresses only to verify negative-path behavior, never as a
+substitute for a staging test.
 
 ## Discover a source schema
 
@@ -234,17 +246,18 @@ schema orders_source -o json
 schema orders_source orders -o json
 ```
 
-`discover-schema` runs the connector and stores the latest model. `schema` reads that stored model without rediscovering it. A target-only connection is not a source-discovery witness.
+`discover-schema` runs the connector and stores the latest model. `schema` reads
+that stored model without rediscovering it.
 
 ## Troubleshoot the sequence
 
 | Symptom | Check |
 |---|---|
-| Connector not found | Download the matching official JAR, register it, then confirm availability with `connectors`. |
-| `connector.not-official` | Confirm the artifact's ID against the server's accepted set. Registration acceptance and published database validation are separate. |
-| `connector.artifact-unreadable` | The upload is not a complete readable JAR/ZIP archive. Download it again; HTTP 400 names the artifact. |
-| `connector.ambiguous-registration` | Stop concurrent seeding and preserve the registry for investigation; do not assume another registration repairs it. |
-| API-level incompatibility | Use an artifact built for a compatible PDK API level. |
+| Connector not found (`TS0060004`) | Install it in **Connector center** or register the matching official JAR, then confirm availability with `connectors`. |
+| `TS0060008` | Confirm the artifact's ID against the server's accepted set above. |
+| `TS0060013` | The upload is not a complete readable JAR/ZIP archive. Download it again; HTTP 400 names the artifact. |
+| `TS0060005` | Stop concurrent seeding and preserve the registry for investigation; do not assume another registration repairs it. |
+| API-level incompatibility (`TS0060021` / `TS0060022`) | Use an artifact built for a compatible PDK API level (`GET /api/system/pdk-version`). |
 | `FAILED` connection report | Read every failed check; verify DNS, port, TLS, credentials, database, and permissions from the server host. |
 | No stored test result | Run `test` before `test-result`. |
 | No stored schema | Run a successful `discover-schema` before `schema`. |
