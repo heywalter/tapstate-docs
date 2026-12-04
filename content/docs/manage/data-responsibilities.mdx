@@ -19,13 +19,15 @@ For personal data handling, see the
 | Resource | Who manages it |
 |---|---|
 | Hosted Cluster and Configuration database | Tapstate provisions these with your subscription and reclaims them when it ends ([Pricing and billing](/docs/manage/billing)). |
+| Hosted store (optional, experimental) | Tapstate provisions an Atlas M10 instance (up to 10 GB) for Cluster evaluation storage when selected during setup. |
 | Source databases you connect | You manage credentials, CDC settings, log retention, backups, and provider billing. |
-| Atlas Durable cache and Application data | You manage the Atlas project, database users, IP allowlists, backups, and Atlas billing. Keep Durable cache intact for pipeline recovery. |
+| Your own Atlas Durable cache and Application data | When you connect your own Atlas deployment, you manage the Atlas project, database users, IP allowlists, backups, and Atlas billing. Keep Durable cache intact for pipeline recovery. |
 
 <Aside type="note">
   The tapstate trial and managed storage allowance apply only to your tapstate
-  Cloud Cluster, not to your own source databases or MongoDB Atlas account.
-  Canceling tapstate does not cancel or delete third-party databases.
+  Cloud Cluster (and Hosted store when selected), not to your own source
+  databases or separate MongoDB Atlas account. Canceling tapstate does not
+  cancel or delete third-party databases.
 </Aside>
 
 ## Protect access to your data
@@ -79,10 +81,11 @@ column types, and expressions can be sensitive, use an organization-approved
 provider and never paste passwords, connection strings, or customer rows into
 prompts.
 
-Provider settings are scoped to your Cluster. **Check connection** tests the
-endpoint without saving settings, and saved API keys are never returned to the
-browser. See [Build with AI](/docs/guides/build-a-pipeline#build-with-ai) for
-setup steps.
+Provider settings are scoped to your Cluster and support OpenAI-compatible
+**Chat Completions** and **Responses API** endpoints. **Check connection** and
+model discovery query the endpoint from the server without exposing saved API
+keys to the browser. See [Build with AI](/docs/guides/build-a-pipeline#build-with-ai)
+for setup steps.
 
 ## Plan for retention and cancellation
 

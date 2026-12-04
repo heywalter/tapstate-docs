@@ -62,12 +62,11 @@ binlog_format = ROW
 binlog_row_image = FULL
 ```
 
-If MySQL cannot provide complete row images, capture can stop with
-`connector.capture-failed`. If an individual tracked update reaches `nest`
-without a before image, the pipeline stops with
-`nest.key-change-tracking-requires-before-image`. Correct the source setting or
-turn tracking off for that root or embed; do not ignore the failure because the
-old document position cannot be determined safely.
+If MySQL cannot provide complete row images, capture can stop with `TS0060024`.
+If an individual tracked update reaches `nest` without a before image, the
+pipeline stops with `TS0490026`. Correct the source setting or turn tracking
+off for that root or embed; do not ignore the failure because the old document
+position cannot be determined safely.
 
 With tracking off, a changed parent key can leave a child under its old parent,
 and a changed array key can leave a duplicate element. Use that mode only when
@@ -76,14 +75,13 @@ the relevant keys are immutable or when those semantics are acceptable.
 ## Check incompatible and large moves
 
 `root.mode: append` cannot be combined with key tracking. The pipeline is
-refused with `nest.append-mode-conflicts-with-key-tracking` because an
-append-only root must retain every version while a structural move needs to
-reconcile state.
+refused with `TS0490012` because an append-only root must retain every version
+while a structural move needs to reconcile state.
 
 Large cross-parent moves are held temporarily until the complete subtree can be
 placed. If that holding area exceeds its configured bound, the pipeline stops
-with `nest.migration-parking-limit-exceeded`. Investigate the source update,
-parent coverage, and pipeline logs before increasing any deployment limit.
+with `TS0490023`. Investigate the source update, parent coverage, and pipeline
+logs before increasing any deployment limit.
 
 ## Verify before relying on the result
 

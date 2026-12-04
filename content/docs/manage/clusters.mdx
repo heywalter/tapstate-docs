@@ -60,9 +60,13 @@ connection in the background so sign-in is not blocked. Open **Settings** >
 | **Not verified** or **Check expired** | Select **Refresh status** to run a fresh check. |
 
 **Refresh status** triggers a new check when none is already running (if a check
-is in progress, wait for it to finish). The saved default connection is
-read-only in Settings; if its URI or database name is wrong, contact
+is in progress, wait for it to finish). In Cloud Settings, the saved default
+connection is read-only; if its URI or database name is wrong, contact
 [support](/docs/manage/billing#get-help) instead of rerunning initialization.
+To retrieve the currently bound Application data Store's full MongoDB
+connection URI (audited), authorized Cloud workload writers or self-hosted
+administrators can call `POST /api/state-store/{id}/connection-uri` (see
+[State and storage](/docs/concepts/storage)).
 
 ## Prepare network access
 

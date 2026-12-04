@@ -23,7 +23,7 @@ result in MongoDB, and a web session for exploring the pipeline.
 
 This quickstart is an evaluation environment, not a server installation or
 production deployment. Use sample data only. The playground tracks the latest
-pinned CLI and server release (`0.8.0`); for manual self-hosted installation,
+pinned CLI and server release (`0.9.0`); for manual self-hosted installation,
 use [Initialize storage](/docs/guides/bootstrap-and-auth#initialize-storage).
 
 ## Why assemble this state
@@ -56,9 +56,9 @@ docker compose version
 ```
 
 You do not need to [install the tapstate CLI](/docs/overview/install). The
-script downloads the tools, connector artifacts, and the
-Quickstart stack into a disposable `tapstate-demo` directory. The published CLI
-and server assets are selected from the same release path.
+script downloads the CLI and Quickstart stack into a disposable `tapstate-demo`
+directory, and the server image supplies the bundled connectors. The published
+CLI and server assets come from the same release.
 
 ## 1. Start the playground
 
@@ -80,7 +80,8 @@ The command can take several minutes the first time while Docker downloads the
 images.
 
 Enter the administrator credentials at the terminal prompts. Press Enter at
-`Administrator username [admin]:` to use `admin`, or enter another username.
+`Choose a username for the new administrator [admin]:` to use `admin`, or enter
+another username.
 You must supply a password; there is no default password. It is hidden as you
 type and is not saved in `.env`. Keep the credentials for browser
 and CLI sign-in; when rerunning against existing volumes, use the existing
@@ -180,7 +181,7 @@ MongoDB before reporting success.
 After confirming the initial result, you can connect an MCP-compatible AI agent
 to build another pipeline in this disposable playground.
 
-The v0.8 playground setup can generate `tapstate-demo/tapstate-mcp.json`. Check
+The playground setup can generate `tapstate-demo/tapstate-mcp.json`. Check
 that the file exists before configuring your agent. If the file is absent,
 complete [manual MCP setup](/docs/reference/mcp#authenticate-the-host) and
 enable [write tools](/docs/reference/mcp#write-tools) before asking an agent
@@ -226,7 +227,7 @@ test controlled source inserts, updates, and deletes as shown in
 
 - [Explore the order-state demo](/docs/overview/order-state-demo) to change both source databases and watch the document stay current.
 - [Create a workspace](/docs/overview/create-workspace) and [apply and run](/docs/guides/apply-and-run) `.tap.yml` pipelines against your own databases on a self-hosted server.
-- To switch to the hosted service instead, follow [Build a pipeline](/docs/guides/build-a-pipeline) in tapstate Cloud (requires a Cloud Cluster and MongoDB Atlas storage).
+- To try the hosted service instead, start with the [Cloud quickstart](/docs/quickstart) using **Hosted store** or your own MongoDB Atlas cluster.
 - Learn how [connections and connectors](/docs/concepts/connections-and-connectors) and [capture modes](/docs/concepts/capture-modes) fit the pipeline.
 - Prepare an external system with its [connector guide](/docs/connectors).
 - For scripts or AI integrations, use the optional [CLI](/docs/overview/install) or [MCP gateway](/docs/reference/mcp).

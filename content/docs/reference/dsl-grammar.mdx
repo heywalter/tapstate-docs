@@ -47,10 +47,13 @@ accepts a workspace directory or one resource file.
 A string reference resolves by resource ID. Top-level IDs must be unique in the
 workspace and cannot contain `.`.
 
-The transform reference includes [Unwind](/docs/reference/transforms#unwind)
-for expanding arrays into keyed rows. Inline and reusable Views can declare
-[write and full-load policies](/docs/reference/view-and-serve#view-write-and-full-load-policies).
-Use these fields only with a matching server and schema version.
+The transform reference covers all eight transform types, including
+[Unwind](/docs/reference/transforms#unwind), [Nest rollups and `orOn`](/docs/reference/transforms#nest),
+[Aggregate](/docs/reference/transforms#aggregate), and
+[soft deletes in `map`](/docs/reference/transforms#soft-deletes). Inline and
+reusable Views also support [write and full-load policies](/docs/reference/view-and-serve#view-write-and-full-load-policies),
+and pipeline source entries accept pipeline-owned `nodeConfig` overrides. Use
+the schema version that matches your server.
 
 ## Minimal runnable shape
 
@@ -132,12 +135,12 @@ The v1 Schema describes what can be declared. The current preview runtime
 executes a smaller subset. A pipeline may declare a view, a serve surface, or
 both; a view-only pipeline still materializes records and does not need `serve`.
 
-| Surface | Schema/validator | Current preview runtime |
+| Surface | Schema/validator | Runtime |
 |---|---|---|
 | Resource kinds | `source`, `pipeline`, `transform`, `view`, `serve` | The local quickstart declares `source` + `pipeline` with an inline `view`. |
-| Transforms | `filter`, `map`, `js`, `union`, `unwind`, `nest`, `join` | `filter`, `map`, `js`, `union`, `unwind`, and `nest` are wired. `join` is wired in preview under `engine: builtin` with a single driving fact source, unique dimension keys, and no fan-out. |
-| Serve declarations | `sync`, `query`, `push` | `serve.sync` delivers to an external target; the local quickstart's managed view does not need a `serve` block. Do not infer an executable runtime surface from Schema acceptance alone. |
-| Connector fields | Connector-specific keys are allowed structurally; known catalog fields can receive additional checks. | A catalog entry does not prove that a connector artifact is installed, registered, or available in the current release. |
+| Transforms | `filter`, `map`, `js`, `union`, `unwind`, `nest`, `aggregate`, `join` | `filter`, `map`, `js`, `union`, `unwind`, `nest`, and `aggregate` are wired. `join` is wired in preview under `engine: builtin` with physical source-table inputs, unique dimension keys, and no fan-out. |
+| Serve declarations | `sync`, `query`, `push` | `serve.sync` delivers to an external target; a managed `view` materializes directly without needing `serve`. `query` and `push` are not executed by the runtime. |
+| Connector fields | Connector-specific keys are allowed structurally; known catalog fields receive additional checks. | Verify the connector artifact is installed and registered on the target server before running a pipeline. |
 
 ## Validation model
 
@@ -147,11 +150,10 @@ Offline validation checks:
 2. cross-file ID and reference closure;
 3. rules exposed by the bundled connector catalog.
 
-Validation does **not** connect to an external system, verify credentials or
-network access, install a connector artifact, or prove that a Schema-declared
-feature is executable by the current runtime. Unknown connector-specific config
-keys can pass the current offline validator, so test the real connector path
-before relying on a configuration.
+Validation does **not** connect to external databases, verify credentials or
+network access, install connector artifacts, or confirm runtime feature
+availability on the target server. Unknown connector-specific config keys can
+pass offline validation, so test the connection before running a pipeline.
 
 ## Quote regular-expression table selectors
 
@@ -177,15 +179,16 @@ patterns, even if a YAML parser happens to accept the input form.
   remove it from local resources before applying them.
 - In self-hosted deployments, a Nest accepts `state.database` for durable state
   placement; Cloud manages Nest state in Durable cache and rejects authored
-  `nest.state` (`control.state-database-unavailable`). `as: flat` embeds fields
-  without a wrapper. See [Transform reference](/docs/reference/transforms#nest)
-  for cardinality, field collisions, and migration requirements.
+  `nest.state` with `TS0210022`. `as: flat` embeds fields without a wrapper, and
+  `as: rollup` writes rollup fields without materializing the child array. See
+  [Transform reference](/docs/reference/transforms#nest) for cardinality, field
+  collisions, rollup limits, and migration requirements.
 - Each Join alias must resolve to one physical table, not a transform step or
   table pattern. See [Join input restrictions](/docs/reference/transforms#join-input-restrictions).
-- Source `config` accepts connector-owned fields, and `experimental` accepts
-  unversioned extension fields. `options` maps are reserved for engine-owned
-  options and have an empty vocabulary in this release; non-empty keys fail
-  validation with `dsl.unknown-field`.
+- Source `config` accepts connector-owned fields, pipeline `source[].nodeConfig`
+  stores per-pipeline node parameters, and `experimental` accepts unversioned
+  extension fields. `options` maps are reserved for engine-owned options and
+  have an empty vocabulary; non-empty keys fail validation with `TS0010002`.
 - `experimental` fields do not carry the v1 compatibility guarantee.
 - Use the Schema and catalog from the same release as the runtime you deploy.
 

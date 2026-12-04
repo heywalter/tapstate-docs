@@ -66,7 +66,8 @@ default to cluster-wide parallelism `4`; see
 An inline View and a reusable `kind: view` accept `write_mode` (`upsert` by
 default, or `append`) and `on_full_load` (`append` by default, `clear`, or `fail`).
 The same target-policy meanings apply as for `serve.sync`. Canonical YAML omits
-these fields at their defaults.
+these fields at their defaults. A view or `serve.sync` reading an `aggregate`
+step must set `on_full_load: clear` or `on_full_load: fail` (`TS0500012`).
 
 A new full load into an existing target may ask for a decision before it starts.
 Choosing clear also persists that policy. Continuing from retained state and
@@ -82,16 +83,16 @@ to replace existing data.
 
 ### View schema compatibility
 
-Views do not accept `schema:` in v0.6. Remove it from local definitions; validate
-and apply otherwise return `dsl.unknown-field`. Stored definitions are cleaned
-during upgrade. This does not remove connector `config.schema` settings.
+Views do not accept a top-level `schema:` block. Remove it from local
+definitions; validate and apply otherwise return `TS0010002`. This does not
+affect connector `config.schema` settings.
 
 ### Explicit View keys
 
 An explicitly selected View key can use a unique identity supported by the
 discovered source model. It is not an arbitrary key override. Updates and
 deletes must supply that key in the before image; otherwise the write is refused
-with `engine.view-key-missing-from-before-image`.
+with `TS0440007`.
 
 ## `kind: serve`
 
@@ -158,8 +159,7 @@ The connector must expose the capabilities needed by the selected policy.
 Before starting a pipeline that writes a View or uses `serve.sync`, discover the schema for each
 pipeline source. Applying the resources does not perform that discovery. If a
 source schema is missing, the start is refused before data-plane components
-start, the pipeline reaches `FAILED`, and its failure code is
-`actuation.source-schema-not-discovered`.
+start, the pipeline reaches `FAILED`, and its failure code is `TS0360004`.
 
 Discover the missing source schema. If the pipeline reached `FAILED`, stop it
 with state retained, wait for `STOPPED`, then start it again; a direct start

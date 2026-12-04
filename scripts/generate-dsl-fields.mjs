@@ -42,6 +42,9 @@ const sections = [
       'NestStateStorage',
       'NestRoot',
       'Embed',
+      'RollupField',
+      'RollupPick',
+      'TransformBody.Aggregate',
       'TransformBody.Join',
     ],
   },
@@ -72,10 +75,11 @@ const descriptionOverrides = {
   'TransformBody.Nest.max_elements_per_document': 'Maximum embedded elements allowed in one assembled document (deployment default 20,000). Exceeding the limit fails the pipeline. Omit to use the deployment default.',
   'NestRoot.trackKeyChanges': 'When true, moves the assembled document when its root key changes. Requires the source to provide a before image.',
   'Embed.trackKeyChanges': 'When true, moves an embedded subtree when its array key, parent key, or child-reference key changes. Requires the source to provide a before image.',
-  'TransformBody.Nest.state': 'Durable state placement for self-hosted deployments; absent uses the deployment default. Rejected in Cloud with control.state-database-unavailable.',
+  'TransformBody.Nest.state': 'Durable state placement for self-hosted deployments; absent uses the deployment default. Rejected in Cloud with TS0210022.',
   'NestStateStorage.database': 'MongoDB database holding this nest\'s state, shape record, and dead letters in self-hosted deployments. Rejected in Cloud.',
   'SyncElement.write_mode': 'How rows are written to the target. Upsert requires a primary key in each selected source table\'s discovered schema; append is for insert-only delivery.',
   'QueryElement.backend': 'Reserved: the sync id whose sink would serve this query as an API. Omit for parallel egress from the view store.',
+  'RollupField.type': 'Target numeric type. int64 and decimal convert exactly and refuse rounding, truncation, or overflow; explicit double uses floating-point conversion and can round large integers or high-precision decimals.',
 };
 
 const valueDefinitions = ['SourceRef', 'TableRef', 'FromClause', 'FromRef', 'FieldRule', 'PushFormat'];
@@ -178,14 +182,14 @@ exact field name, type, required flag, default, or accepted value. Start with
 [Resource grammar](/docs/reference/dsl-grammar) to choose a resource kind, then
 use the matching table here to complete or check its YAML.
 
-These tables describe the Cloud and v0.8 runtime resource schema. For earlier
-v0.7 self-hosted workspaces, use the schema bundled with that server and a
-matching CLI; newer fields listed here are not supported by v0.7 clients.
+These tables are generated from \`tapstate-v1.schema.json\` for the current
+tapstate Cloud and self-hosted runtime. For earlier v0.7 self-hosted
+workspaces, use the schema bundled with that server and a matching CLI.
 
-The tables are generated from the \`tapstate-v1.schema.json\` used by the
-Cloud and v0.8 runtime. They describe what that YAML contract accepts;
-they do not prove that every declared field or surface is available in the
-current preview runtime. For the execution boundary, see [Resource grammar](/docs/reference/dsl-grammar#declaration-and-execution-are-different-checks).
+Schema acceptance checks YAML syntax, field names, and value types; it does not
+verify connector installation or runtime feature availability. See
+[Resource grammar](/docs/reference/dsl-grammar#declaration-and-execution-are-different-checks)
+for the current runtime boundary.
 
 ${body}
 
@@ -194,14 +198,13 @@ ${body}
 Field and table names follow standard SQL naming identifiers. When writing to document stores (such as MongoDB):
 
 - **Dots in column names**: A column name containing a dot (such as \`price.usd\`) is written as a literal dotted field key. In document stores like MongoDB, querying by path interprets the dot as navigation into a nested document, which will not match literal dotted keys unless explicitly escaped. Furthermore, MongoDB indexes cannot be created on keys containing literal dots.
-- **Apply-time advisory**: When applying a pipeline that maps dotted column names to a document-store sink, tapstate reports an advisory diagnostic \`schema.column-name-reads-as-a-path\` (Severity: WARNING). This warning does not refuse the pipeline or block execution, but alerts you to the querying and indexing limitation. If you plan to query or index the field, rename the column at the source or use a \`map\` transform step to alias the dot to an underscore (for example, \`price_usd\`) before writing to the target.
+- **Apply-time advisory**: When applying a pipeline that maps dotted column names to a document-store sink, tapstate reports an advisory diagnostic \`TS0270001\` (Severity: WARNING). This warning does not refuse the pipeline or block execution, but alerts you to the querying and indexing limitation. If you plan to query or index the field, rename the column at the source or use a \`map\` transform step to alias the dot to an underscore (for example, \`price_usd\`) before writing to the target.
 
 ## Runtime boundary
 
-Schema acceptance does not prove that a connector artifact is installed or that
-the current runtime executes every declared transform, view, or serve surface.
-See the [resource grammar](/docs/reference/dsl-grammar) for the current preview
-execution boundary.
+Schema acceptance checks the YAML resource contract only. Confirm connector
+availability and runtime support for each transform, view, or serve surface in
+[Resource grammar](/docs/reference/dsl-grammar).
 `;
 
 if (process.argv.includes('--check')) {

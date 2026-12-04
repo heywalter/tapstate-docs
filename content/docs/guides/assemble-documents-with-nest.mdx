@@ -121,10 +121,11 @@ Here, `on` means `shipments.order_id` must equal `orders.id`. `as: array`
 creates `shipments: []` when an order has no children. Use `as: object` when
 the relationship has at most one child, or an
 [`as: flat` embed](/docs/reference/transforms#flat-embeds) when one related
-row's fields should sit directly on the parent. On v0.8, optional
-`state.database` selects a separate cache database at creation time; moving an
-existing Nest's state ([Move Nest state](/docs/guides/move-nest-state)) applies
-only to legacy v0.7 single-store deployments. For larger trees, you can also
+row's fields should sit directly on the parent. You can also compute summary
+values with `as: rollup` or define fallback match keys with `orOn`; see
+[Transforms reference](/docs/reference/transforms#nest). On self-hosted
+installations, optional `state.database` selects a separate cache database at
+creation time (see [Move Nest state](/docs/guides/move-nest-state)). For larger trees, you can also
 set optional `entries_in_memory` (deployment default `4,000`, minimum `271`,
 consistent across all `nest` steps in a pipeline) and `max_elements_per_document`
 (deployment default `20,000`) bounds; see

@@ -11,7 +11,7 @@ ai:
 Use **Data validation** to compare source and destination tables and investigate
 missing records or differing values. Save the comparison once, run it manually,
 and schedule later checks against the same configuration. This workflow is
-available in both tapstate Cloud and the self-hosted v0.8 web workbench.
+available in both tapstate Cloud and the self-hosted web workbench.
 
 ## Before you start
 
@@ -22,17 +22,19 @@ available in both tapstate Cloud and the self-hosted v0.8 web workbench.
   reads the databases separately; it does not create a shared point-in-time
   snapshot or automatically verify that writes have stopped.
 - Use direct one-to-one source-to-destination mappings. Multiple table pairs
-  and renamed destination tables are supported. Paths through Nest, filters,
-  or other transforms are not supported by this full-validation workflow.
-  For those outputs, compare the expected transformed records as described in
-  [Build a pipeline](/docs/guides/build-a-pipeline#5-check-the-result).
+  and renamed destination tables are supported. Paths through `nest` (including
+  rollup fields and `orOn` embeds), `aggregate`, filters, or other transforms
+  are outside this full-validation workflow. Compare transformed documents in
+  [Views > Documents](/docs/guides/build-a-pipeline#5-check-the-result), or use
+  [`tapstate aggregate`](/docs/reference/cli#check-and-repair-aggregate-groups)
+  to check aggregate state.
 - Make sure both connections can read the selected tables. Saving checks the
   mapping and keys; execution also checks the connector's native read support,
-  data types, and resource limits. A working synchronization connection alone
-  does not establish that every validation method is supported.
+  data types, and resource limits, which can narrow the methods available on a
+  working sync connection.
 
-Managed Views—such as the [Quickstart](/docs/quickstart) Order 360 demo, even
-with a single input table—are not direct source-to-destination table copies.
+Managed Views (such as the [Quickstart](/docs/quickstart) Order 360 demo, even
+with a single input table) are not direct source-to-destination table copies.
 Verify those outputs directly in **Views** > **Documents** as shown in
 [Build a pipeline](/docs/guides/build-a-pipeline#5-check-the-result).
 
@@ -41,7 +43,8 @@ stopping validation does not start or stop the pipeline.
 
 ## 1. Choose the tables and method
 
-1. In **Pipelines**, open the published pipeline and select **Data validation**.
+1. Open the published pipeline's **Data validation** page (the Pipeline builder
+   sidebar links directly to **Views** rather than **Data validation**).
 2. Open **Configuration**. Review the source and destination table pairs derived
    from the saved pipeline. If discovery is missing, refresh the source schema
    in **Data Sources** and return to the page.
@@ -49,7 +52,7 @@ stopping validation does not start or stop the pipeline.
 
    | Method | What it checks |
    |---|---|
-   | **Row count** | Exact native record counts on both sides. Equal counts do not establish equal keys or values. Association fields are not required. |
+   | **Row count** | Exact native record counts on both sides (counts alone do not compare keys or column values). Association fields are not required. |
    | **Association keys** | Matches records by confirmed physical fields to find missing, extra, or duplicate identities. It does not compare all business values. |
    | **All business columns** | Matches records by the confirmed fields, then compares their business values and types. |
 
@@ -114,10 +117,9 @@ is refused or still pending.
 
 For key or column comparisons, select an affected table name to open its
 record list. Select a reported problem to inspect the record's source and
-destination values. Field details distinguish
-missing fields, values that were not retained, type differences, and unequal
-values. Diagnostic samples are bounded; a missing sample does not establish
-that the record itself was absent.
+destination values. Field details distinguish missing fields, values that were not retained, type
+differences, and unequal values. Diagnostic samples are bounded, so an omitted
+sample does not mean the record is absent.
 
 Use **History** to open earlier reports. Their mappings and observations belong
 to those runs, even after you edit the current configuration. No retained report
@@ -161,7 +163,7 @@ disable the schedule and stop the current run separately.
 | Precheck or execution rejects a key, type, or read capability | Read the reported reason. Correct the mapping or use a supported method. Do not treat a fallback Row count result as a value comparison. |
 | **Full slot busy** or **Capacity unavailable** | Check the current run and wait for capacity before retrying. Repeated submissions do not enlarge the available capacity. |
 | Saving or starting has an unconfirmed outcome | Read the original operation's state. Use the offered original-operation retry instead of starting over. |
-| Reading progress fails | Retry the read and inspect its timestamp. The last received observation does not establish the current run's outcome. |
+| Reading progress fails | Retry the read and inspect its timestamp; an older observation may be stale relative to the current run. |
 | A report has no retained differences but is incomplete | Resolve the stop or failure and run a complete check before drawing a conclusion. |
 
 For automation, see the [Data validation API](/docs/reference/rest-api#data-validation).

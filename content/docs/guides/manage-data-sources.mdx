@@ -28,12 +28,16 @@ section of each [connector guide](/docs/connectors).
 [![Data Sources showing supplied sample connections and their statuses](/images/cloud/data-sources.png)](/images/cloud/data-sources.png)
 
 The list shows connection status, endpoint, and discovered table count. A
-**Passed** test does not prove a pipeline has copied data. **Connected · pipeline
-running** also does not establish that all output records are correct.
+**Passed** test checks reachability and credentials only; confirm delivered
+records in **Monitoring** and **Views** after starting a pipeline.
 
 The default destination is created during storage setup (**Atlas state store**
 in Cloud, or `views` on self-hosted servers). Do not recreate it simply because
-it does not appear in the source list.
+it does not appear in the source list. On eligible CDC sources (such as MongoDB
+6.0+ with confirmed collection pre-images), tapstate enables `preImage` by
+default when you create the source. On self-hosted servers, administrators can
+also install or upgrade connector versions from **Connector center** without
+interrupting running pipelines.
 
 ## TLS and SSH connections
 

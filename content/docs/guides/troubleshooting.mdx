@@ -21,8 +21,8 @@ self-hosted server errors, see
 | Expected organization or Cluster is missing | Confirm the signed-in account and selected [organization](/docs/manage/organizations), or ask the organization owner to check your access. |
 | Checkout finished, but the Cluster is not ready | Check subscription status in [Billing](/docs/manage/billing) and provisioning status in **Clusters** before retrying. |
 | Source or Atlas connection fails | Verify the [Cluster outbound IP](/docs/manage/clusters#prepare-network-access), firewall allowlists, endpoint, credentials, and connector privileges. Keep TLS verification enabled. |
-| Cluster prompts for storage setup | Open **Connect Atlas**, add the Cluster outbound IP to Atlas, and select **Connect** ([Connect storage](/docs/quickstart#2-connect-storage)). |
-| Cache setup says the database is occupied (even with 0 documents) | Select **Use suggested name** or enter a new empty database name; any existing collection blocks first-time setup. Avoid deleting existing collections just to reuse a name. |
+| Cluster prompts for storage setup | Keep **Hosted store** selected and select **Continue**, or choose **MongoDB Atlas cluster**, allowlist the Cluster IP, and enter your Atlas URI ([Connect storage](/docs/quickstart#2-connect-storage)). |
+| Cache setup says the database is occupied (even with 0 documents) | Select **Use suggested name** or enter a new empty database name (`TS0210027` / `TS0210028`); any existing collection blocks first-time setup. Avoid deleting existing collections just to reuse a name. |
 | Cache setup cannot list collections | Grant the Atlas database user permission to list collections on `tapstate_cache`. |
 | Setup or sign-in was interrupted | Reopen the same Cluster in Cloud and check **Overview** instead of resetting storage or creating another Cluster. |
 | Saving storage timed out | Reopen the Cluster and refresh **Overview**; the save may have completed on the server. |
@@ -39,9 +39,9 @@ self-hosted server errors, see
 | Expected collection is missing from **Views** | Check the pipeline's source selection and discovered schema, then refresh ([output locations](/docs/reference/rest-api#locate-a-materialized-collection)). |
 | Monitoring shows **Sync healthy**, but output is unverified | Inspect documents in **Views > Documents**, or run [Data validation](/docs/guides/validate-pipeline-data) for direct 1:1 pipelines. |
 | Data validation is blocked or partial | Check mapping eligibility, primary keys, and run state ([Resolve a blocked check](/docs/guides/validate-pipeline-data#resolve-a-blocked-check)). |
-| Pipeline is running, but data is missing or stale | Check discovered keys, capture mode, **Logs**, and target writes ([Observe a pipeline](/docs/guides/observe-a-pipeline)). |
+| Pipeline is running, but data is missing or stale | Check discovered keys, capture mode, **Logs** (filter by `ERROR`), and target writes ([Observe a pipeline](/docs/guides/observe-a-pipeline)). |
 | **Tapstate AI** asks for a root table or schema | Select the source and root table, refresh discovered schemas if needed, and continue the prompt ([Build with AI](/docs/guides/build-a-pipeline#build-with-ai)). |
-| AI provider check or generation fails | Verify the endpoint URL, model ID, and API key, then save the provider (**Check connection** does not save settings). |
+| AI provider check or generation fails (`TS0210006`–`TS0210010`) | Verify the **API base URL**, **API protocol** (**Chat Completions** vs **Responses API**), model ID, and **API key**, then save the provider (**Check connection** does not save settings). |
 | Trial dates disagree between setup and Billing | Follow [Trial dates do not match](/docs/manage/billing#trial-dates-do-not-match). |
 | Checkout timed out, duplicated, or price is missing | Check the [Billing FAQ](/docs/manage/billing#billing-faq) before starting another checkout. |
 
@@ -53,13 +53,13 @@ credentials, connection URIs, payment details, and customer data first.
 
 Review the start-check report before proceeding:
 
-- `lifecycle.start-needs-confirmation`: Review the finding, affected target,
-  and full-load policy before choosing an action. Choosing **Clear** also saves
+- `TS0280006` (confirmation required): Review the finding, affected target, and
+  full-load policy before choosing an action. Choosing **Clear** also saves
   `on_full_load: clear` for future full loads.
-- `lifecycle.start-blocked`: Fix the blocking condition and re-run start checks;
-  confirmation flags cannot bypass blocking findings.
-- `lifecycle.pipeline-not-runnable`: Wait for the current lifecycle transition
-  to settle or stop the pipeline before starting it again.
+- `TS0280007` (start blocked): Fix the blocking condition and re-run start
+  checks; confirmation flags cannot bypass blocking findings.
+- `TS0280004` (draft not runnable): Publish the draft or wait for the current
+  lifecycle transition to settle before starting.
 
 When using the REST API, supply the latest report's content hash. HTTP `428`
 indicates a missing or invalid precondition, and `412` means the resource
@@ -71,12 +71,13 @@ and [REST start decisions](/docs/reference/rest-api#answer-start-checks).
 
 | Diagnostic | What to check |
 |---|---|
-| `connector.target-identity-check-failed` | Verify target reachability, metadata permissions, matching keys, and unique indexes. |
-| `dsl.unwind-needs-an-element-key` | Set `element_key` for object elements or `include_array_index` for positional identity. |
-| `dsl.unwind-needs-an-upsert-target` | Switch the target to `upsert` mode for expanded rows. |
-| `dsl.unwind-column-already-exists` | Rename the source identity or index field to avoid the column collision. |
-| `transform.unwind-needs-a-complete-before-image` | Enable full before images on the source database so updates and deletes can retract earlier expanded rows. |
-| `transform.unwind-rows-share-a-key` | Choose an element key that uniquely identifies each expanded item so writes do not overwrite each other. |
+| `TS0060003` | Verify target reachability, metadata permissions, matching keys, and unique indexes. |
+| `TS0010024` | Set `element_key` for object elements or `include_array_index` for positional identity. |
+| `TS0010025` | Switch the target to `upsert` mode for expanded rows. |
+| `TS0010027` | Rename the source identity or index field to avoid the column collision. |
+| `TS0450007` | Enable full before images on the source database so updates and deletes can retract earlier expanded rows. |
+| `TS0450008` | Choose an element key that uniquely identifies each expanded item so writes do not overwrite each other. |
+| `TS0480046` | The retained shared capture was created without `preImage`. Follow the [coordinated shared-capture recovery sequence](/docs/self-hosted/troubleshooting#shared-capture-missing-pre-images-ts0480046). |
 
 Changing an identity field on a populated collection does not migrate existing
 documents. Review [Unwind](/docs/reference/transforms#unwind) and test on a
@@ -136,12 +137,12 @@ again.
 
 | Diagnostic | What it means | What to do |
 |---|---|---|
-| `actuation.source-schema-not-discovered` | The source needs a discovered schema to expand an omitted `tables` field or regex selector. | Select **Refresh schema** in **Data Sources**, then save and start again. |
-| `actuation.source-table-not-discovered` | A named table is missing from the discovered schema. | Refresh the source schema and use the exact discovered table name. |
-| `actuation.source-table-selection-empty` | Selectors matched zero tables (empty list, non-matching regex, or empty discovery). | Provide a literal table name or regex matching at least one discovered table. |
-| `actuation.source-table-ambiguous` | Multiple pipeline sources expose the same bare table name. | Qualify the table name as `source_id.table`. |
-| `actuation.source-table-regex-invalid` | The regex is not valid Java regular-expression syntax. | Fix the regex and quote it in YAML when it contains special characters. |
-| `actuation.source-table-spec-unsupported` | A table object uses fields not supported by the runtime. | Use a literal name, regex, or an object containing only `name`. |
+| `TS0360004` | The source needs a discovered schema to expand an omitted `tables` field or regex selector. | Select **Refresh schema** in **Data Sources**, then save and start again. |
+| `TS0360005` | A named table is missing from the discovered schema. | Refresh the source schema and use the exact discovered table name. |
+| `TS0360006` | Selectors matched zero tables (empty list, non-matching regex, or empty discovery). | Provide a literal table name or regex matching at least one discovered table. |
+| `TS0360009` | Multiple pipeline sources expose the same bare table name. | Qualify the table name as `source_id.table`. |
+| `TS0360007` | The regex is not valid Java regular-expression syntax. | Fix the regex and quote it in YAML when it contains special characters. |
+| `TS0360010` | A table object uses fields not supported by the runtime. | Use a literal name, regex, or an object containing only `name`. |
 
 For an incomplete Snapshot:
 
@@ -169,10 +170,9 @@ target. See [Replication slots and recovery](/docs/connectors/postgresql#replica
 
 ### Recovery is refused
 
-- `capture.recovery-log-gap`: The source no longer retains a log event required
-  to resume from the saved checkpoint.
-- `capture.recovery-progress-unproven`: The saved checkpoint cannot verify a
-  safe continuation point.
+- `TS0350004`: The source no longer retains a log event required to resume from
+  the saved checkpoint.
+- `TS0350005`: The saved checkpoint cannot verify a safe continuation point.
 
 Save the diagnostic details, check source log retention, and compare source and
 target data before clearing state or running a full reload. Clearing one
@@ -190,8 +190,8 @@ pipeline does not reset shared capture history used by other pipelines; see
 
 | Diagnostic | What it means | What to do |
 |---|---|---|
-| `io.document-too-large` | A pipeline model or schema history entry exceeded MongoDB's 16 MB document size limit. | Reduce schema history volume or wide table models under the affected ID; retrying will not fix it. |
-| `io.schema-write-contention` | Concurrent schema discovery modified the record before publication finished. | Wait for active discovery runs to finish, then select **Refresh schema** again. |
+| `TS0480037` | A pipeline model or schema history entry exceeded MongoDB's 16 MB document size limit. | Reduce schema history volume or wide table models under the affected ID; retrying will not fix it. |
+| `TS0480008` | Concurrent schema discovery modified the record before publication finished. | Wait for active discovery runs to finish, then select **Refresh schema** again. |
 
 ## Collect details for support
 
@@ -213,15 +213,14 @@ Remove passwords, tokens, private keys, and customer data before sharing.
 These checks apply to `filter` expressions and computed `map` fields that read
 `after.<field>` or `before.<field>`:
 
-- `dsl.row-expression-needs-discovery` means at least one source that can reach
-  the expression has no discovered schema. Open the source in **Data Sources**,
-  select **Refresh schema**, then save or publish the pipeline again.
-- `dsl.row-expression-type-unsupported` means the referenced column cannot be
-  represented in CEL without losing information. Carry the column through
-  unchanged, or compute from a compatible column instead.
-- `dsl.row-expression-type-unknown` means the discovered schema has no resolved
-  type for the referenced column. Remove that reference or use a column with a
-  declared type.
+- `TS0010020` means at least one source that can reach the expression has no
+  discovered schema. Open the source in **Data Sources**, select **Refresh
+  schema**, then save or publish the pipeline again.
+- `TS0010021` means the referenced column cannot be represented in CEL without
+  losing information. Carry the column through unchanged, or compute from a
+  compatible column instead.
+- `TS0010022` means the discovered schema has no resolved type for the
+  referenced column. Remove that reference or use a column with a declared type.
 
 These diagnostics restrict computation, not pass-through. A column that cannot
 be computed losslessly can still flow through a `map` when no computed rule
@@ -229,10 +228,10 @@ reads it.
 
 ### Upsert source has no discovered primary key
 
-`dsl.upsert-needs-key` is a server-side validation diagnostic. It means a
-selected source table is being written with `upsert`, but its discovered schema
-has no primary key. The diagnostic identifies the affected `source`, `table`,
-and resource `path`.
+`TS0010023` is a server-side validation diagnostic. It means a selected source
+table is being written with `upsert`, but its discovered schema has no primary
+key. The diagnostic identifies the affected `source`, `table`, and resource
+`path`.
 
 Refresh the source schema and select a table with a primary key. A unique
 index, a target-side key, or `tables[].pk` does not satisfy this runtime check.
@@ -241,24 +240,30 @@ deletes do not need keyed handling.
 
 ### Dotted field names in document stores
 
-`schema.column-name-reads-as-a-path` is an advisory warning. It indicates that a
-source table column contains a dot (such as `price.usd`) and is being mapped to
-a document store like MongoDB or MongoDB Atlas.
+`TS0270001` is an advisory warning. It indicates that a source table column
+contains a dot (such as `price.usd`) and is being mapped to a document store
+like MongoDB or MongoDB Atlas.
 
 Document stores write literal dotted keys, but query paths interpret dots as
 navigation into nested documents, causing direct field queries to return empty
-results and preventing index creation. To resolve this, rename the column in the
-source database or insert a `map` transform step to alias the dot to an
+results and preventing index creation. To resolve this, rename the column in
+the source database or insert a `map` transform step to alias the dot to an
 underscore before writing to the destination.
 
-### Nest and Join transform diagnostics
+### Nest, Aggregate, and Join transform diagnostics
 
 | Diagnostic | What it means | What to do |
 |---|---|---|
-| `nest.reference-tracking-requires-before-image` | An update on a stream behind a pointed-at embed carried no before image, preventing the engine from unlinking the row's prior reference. | Configure the stream's source to send before images (such as PostgreSQL `REPLICA IDENTITY FULL`). Without before images, unlinked rows cannot be reclaimed. |
-| `nest.key-change-tracking-requires-before-image` | An update on a stream tracking key changes carried an earlier row image missing key columns. | Configure the source to send whole row images rather than minimal ones (such as MySQL `binlog_row_image=FULL` or PostgreSQL `REPLICA IDENTITY FULL`), or turn key change tracking off for that stream. |
-| `actuation.join-output-key-not-published` | A pipeline `join` step writes to an `upsert` sync target, but its SELECT list does not directly project all primary-key columns of the driving fact table. | Project each driving fact table primary-key column directly in the SELECT list (aliases such as `o.id AS order_id` are permitted). |
-| `actuation.join-source-not-declared` | A `join` SQL query references a table alias that was not declared in the step's `from` mapping. | Align the SQL table alias with one declared in the step's `from` map. |
-| `actuation.join-source-key-missing` | The driving fact table in a `join` step has no discovered primary key. | Define a primary key on the source table, refresh schema discovery, and restart the pipeline. |
-| `dsl.join-sql-unsupported` | The join SQL statement uses unsupported clauses (such as `WHERE`, `GROUP BY`, `HAVING`, subqueries, or non-equality conditions). | Rewrite the SQL within the supported subset: one SELECT combining tables via equality associations directly between driving fact and dimension sources. |
-| `engine.join-dimension-row-displaced` | (WARNING) A second dimension row arrived under an existing join key, displacing the earlier match. | Ensure dimension join keys are unique in the source data, or narrow the source selection. Until resolved, the target will contain fewer rows than described by a relational query. |
+| `TS0460003` | (WARNING) Estimated `nest` rollup state exceeds about 1 MB per document. | Filter the level upstream or compute the summary with `aggregate` outside the document. |
+| `TS0490027` | An update on a stream behind a pointed-at embed carried no before image, preventing the engine from unlinking the row's prior reference. | Configure the stream's source to send before images (such as PostgreSQL `REPLICA IDENTITY FULL`). |
+| `TS0490026` | An update on a stream tracking key changes carried an earlier row image missing key columns. | Configure the source to send whole row images (MySQL `binlog_row_image=FULL` or PostgreSQL `REPLICA IDENTITY FULL`), or turn key-change tracking off. |
+| `TS0490028` | An `orOn` alternative matches the parent's own key instead of a shared referenced row. | Use `orOn` only on many-to-one pointed-at embeds. |
+| `TS0500008` / `TS0500009` / `TS0500010` | An `aggregate` group hit numeric overflow, a column type mismatch, or a non-exact `type` conversion. | Only the affected group is held at its last good values with `__tap.aggregate.<step>`; fix or remove the outlier row (or widen `type` to `decimal`) and check with `tapstate aggregate`. |
+| `TS0500011` | An `aggregate` step's definition changed while retained state exists. | Clear pipeline state and run a full load to rebuild, or restore the previous definition. |
+| `TS0500012` | A target reading an `aggregate` step uses `on_full_load: append`. | Set `on_full_load: clear` or `on_full_load: fail` on the target. |
+| `TS0500018` | An `aggregate` step declares more than 64 output fields. | Split the fields across two `aggregate` steps reading the same input. |
+| `TS0360015` | A pipeline `join` step writes to an `upsert` sync target, but its SELECT list does not directly project all primary-key columns of the driving fact table. | Project each driving fact table primary-key column directly in the SELECT list (aliases such as `o.id AS order_id` are permitted). |
+| `TS0360012` | A `join` SQL query references a table alias not declared in the step's `from` mapping. | Align the SQL table alias with one declared in the step's `from` map. |
+| `TS0360011` | The driving fact table in a `join` step has no discovered primary key. | Define a primary key on the source table, refresh schema discovery, and restart the pipeline. |
+| `TS0010029` | The join SQL uses unsupported clauses (such as `WHERE`, `GROUP BY`, `HAVING`, subqueries, `SELECT *` in an `OR` join, or `OR` in `INNER`/`RIGHT JOIN`). | Rewrite the SQL within the supported subset; see [Join](/docs/reference/transforms#join). |
+| `TS0440011` | (WARNING) A second dimension row arrived under an existing join key, displacing the earlier match. | Ensure dimension join keys are unique in the source data, or narrow the source selection. |

@@ -27,11 +27,13 @@ for the full list.
 ### What runs today
 
 Connections, pipelines, monitoring, logs, views, and data validation are
-managed from the web application. Pipelines support `filter`, `map`, `js`,
-`union`, `unwind`, `nest`, and a restricted `join` (see
+managed from the web application. Pipelines support `filter`, `map` (including
+soft deletes), `js`, `union`, `unwind`, `nest` (including rollup fields and
+`orOn` fallbacks), `aggregate`, and a restricted `join` (see
 [Transform reference](/docs/reference/transforms)). In particular, `nest`
 maintains composite documents built from related source tables so downstream
-reads do not need cross-database joins.
+reads do not need cross-database joins, while `aggregate` maintains grouped
+summary views across snapshots and CDC.
 
 Pipeline output goes to one of two targets:
 
@@ -56,7 +58,7 @@ for details.
 
 Pipelines resume from stored checkpoints and may replay unconfirmed records
 after a restart. Review [Preview limits](/docs/limits) and the
-[v0.8 known limits](/docs/releases/v0.8#known-limits-and-issues) for delivery
+[v0.9 known limits](/docs/releases/v0.9#known-limits-and-issues) for delivery
 and snapshot-to-CDC positioning details. Single-node execution is the default,
 with opt-in multi-member [cluster mode](/docs/guides/cluster) when you need to
 scale capture.
@@ -70,9 +72,9 @@ tapstate manages versus what you operate.
 <Tab value="Cloud">
 
 - **Hosting:** Tapstate provisions and upgrades managed Clusters through the [organization console](/docs/manage).
-- **Storage:** Tapstate supplies **Configuration**; you connect MongoDB Atlas for **Durable cache** and **Application data**.
-- **Connectors:** Standard connectors are pre-staged in **Data Sources** (`db2i` is registered separately).
-- **Interfaces:** Author and operate pipelines in the web application, with **Tapstate AI** built into the pipeline builder.
+- **Storage:** Tapstate supplies **Configuration**; use **Hosted store** (experimental) or connect your own MongoDB Atlas deployment for **Durable cache** and **Application data**.
+- **Connectors:** Supported connectors are available from **Data Sources** (`db2i` is registered separately).
+- **Interfaces:** Author and operate pipelines in the web application, with **Tapstate AI** built into **Pipeline builder**.
 
 Follow the [Cloud quickstart](/docs/quickstart) to launch a hosted workspace.
 
@@ -81,8 +83,8 @@ Follow the [Cloud quickstart](/docs/quickstart) to launch a hosted workspace.
 
 - **Hosting:** You deploy and upgrade tapstate on your own infrastructure ([Self-hosting](/docs/self-hosted)).
 - **Storage:** You initialize and back up all three MongoDB-backed databases ([Initialize storage](/docs/guides/bootstrap-and-auth#initialize-storage)).
-- **Connectors:** Administrators seed or register connector JARs on the server ([Register connectors](/docs/guides/register-connectors)).
-- **Interfaces:** Use the web workbench, or automate `*.tap.yml` workspaces through the native CLI, REST API, and local MCP gateway.
+- **Connectors:** Administrators bundle, install via **Connector center**, or register connector JARs on the server ([Register connectors](/docs/guides/register-connectors)).
+- **Interfaces:** Use the web workbench (including **Tapstate AI** with a shared OpenAI-compatible provider), the full-screen CLI TUI workbench, one-shot CLI commands, REST API, or local MCP gateway.
 
 Follow the [local quickstart](/docs/overview/quickstart) to try the Docker playground.
 

@@ -49,9 +49,9 @@ snapshot and CDC starting position. Test changes made during initial load and
 across a pause/resume cycle and a stop-with-state-retained/start cycle before
 relying on continuity.
 
-A **Running** status means the pipeline is executing. It does not prove that
-all source changes reached the destination. Compare counts, keys, values, and
-later updates. See [Observe a pipeline](/docs/guides/observe-a-pipeline).
+A **Running** status means the pipeline is executing, not that every source
+change has reached the destination. Compare counts, keys, values, and later
+updates. See [Observe a pipeline](/docs/guides/observe-a-pipeline).
 
 ## Table and column changes
 
@@ -78,10 +78,27 @@ event when it reaches the target. Both `ddl: ignore` and `ddl: apply` skip the
 event. None of these settings enables DDL capture in a connector that cannot
 produce those events. See [View and Serve](/docs/reference/view-and-serve#sync).
 
+## Transforms and expressions
+
+- **`aggregate`:** Runs single-node only (`parallelism: 1`), does not support
+  Result Preview, accepts at most 64 fields (`TS0500018`), and requires
+  `on_full_load: clear` or `fail` on its target (`TS0500012`). `HAVING`, top-N,
+  window functions, clock helpers, and decimal literal comparisons in `where`
+  or field `filter` are not supported.
+- **`nest` rollups and `orOn`:** Rollups exceeding ~1 MB of estimated state per
+  document emit sizing warning `TS0460003` because each child change recomputes
+  the level and rewrites the parent document. Neither rollup fields nor `orOn`
+  embeds are checked by Data validation.
+- **SQL `join` with `OR`:** Ordered fallback `OR` branches are supported only
+  on single-table `LEFT JOIN` with unique branch keys, qualified column
+  references, and no `SELECT *` or `SELECT alias.*`. `INNER JOIN` and `RIGHT
+  JOIN` reject `OR` conditions.
+
 ## Databases and destinations
 
 Use [Supported connectors](/docs/connectors#supported-connectors) to choose a source.
-Cloud's setup flow uses an Atlas destination. It does not offer arbitrary
+Cloud's setup flow uses **Hosted store** (experimental Atlas M10 instance up to
+10 GB) or your own MongoDB Atlas destination. It does not offer arbitrary
 relational write targets, and a connector listed in a preparation guide may
 need additional setup in Cloud.
 
@@ -98,7 +115,7 @@ and the [completed-snapshot restart limitation](/docs/guides/build-a-pipeline#co
 For filtered MySQL results, test the full match → nonmatch → match cycle; see
 [filtered result limitations](/docs/reference/transforms#maintain-a-filtered-result).
 For release-specific issues on self-hosted deployments, check the
-[release notes](/docs/releases/v0.8#known-limits-and-issues) for your installed
+[release notes](/docs/releases/v0.9#known-limits-and-issues) for your installed
 version.
 
 For a failed connection or stalled pipeline, start with

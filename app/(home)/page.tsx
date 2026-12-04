@@ -387,7 +387,7 @@ export default function HomePage() {
           <Link href="/docs/overview/quickstart" className="cursor-pointer text-fd-muted-foreground no-underline transition-colors hover:text-fd-foreground">Local playground</Link>
           <Link href="/docs/connectors" className="cursor-pointer text-fd-muted-foreground no-underline transition-colors hover:text-fd-foreground">Connectors</Link>
           <Link href="/docs/reference/dsl-grammar" className="cursor-pointer text-fd-muted-foreground no-underline transition-colors hover:text-fd-foreground">Reference</Link>
-          <Link href="/docs/releases/v0.8" className="cursor-pointer text-fd-muted-foreground no-underline transition-colors hover:text-fd-foreground">Releases</Link>
+          <Link href="/docs/releases/v0.9" className="cursor-pointer text-fd-muted-foreground no-underline transition-colors hover:text-fd-foreground">Releases</Link>
         </div>
       </footer>
     </main>

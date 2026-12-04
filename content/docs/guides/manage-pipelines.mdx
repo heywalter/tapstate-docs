@@ -43,15 +43,19 @@ For details on metrics and progress messages, see
 ## Use the pipeline workspace
 
 - **Build:** Edit the pipeline configuration and preview sample results.
-- **Monitoring:** Track sync health, initial-load progress, and throughput.
-- **Logs:** Inspect recent runtime events and error details.
-- **Data validation:** Compare source and destination records for supported
-  1:1 table mappings (see [Validate pipeline data](/docs/guides/validate-pipeline-data)).
+- **Monitoring:** Track sync health, initial-load progress, pending CDC write
+  lag (`syncLag` on the pipeline list), confirmed CDC delivery latency
+  (`cdcDelivery` in history), stop state, and throughput.
+- **Logs:** Inspect recent runtime events and filter by `ERROR` to isolate
+  terminal failures.
+- **Views:** Open the pipeline's materialized output collections directly from
+  the sidebar to browse **Documents** (note that source row counts and output
+  document counts differ when `nest` embeds multiple child rows into one
+  document).
 
-Select **Pipelines** at the top of the sidebar to return to the list. Open
-**Views** > **Documents** to inspect materialized output directly (note that
-source row counts and output document counts differ when `nest` embeds multiple
-child rows into one document).
+Select **Pipelines** at the top of the sidebar to return to the list. For
+supported 1:1 table mappings, open [Validate pipeline data](/docs/guides/validate-pipeline-data)
+from the pipeline's validation page rather than the builder sidebar.
 
 ## Stop and update a pipeline
 

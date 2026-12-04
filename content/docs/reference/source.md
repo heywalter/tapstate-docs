@@ -50,9 +50,9 @@ dot is reserved for stream addressing.
 
 ### `connector`
 
-Connector ID from the catalog bundled with the tapstate version you are using.
-A catalog ID and accepted config do not prove that a runtime artifact is
-installed or registered.
+Connector ID from the catalog bundled with your tapstate version. Install or
+register the matching connector artifact on the server before running a
+pipeline.
 
 ### `mode`
 
@@ -108,16 +108,14 @@ discovery, but once a discovered schema is available it must name one of its
 tables.
 
 The v1 grammar accepts `filter`, `pk`, and `options` on an object selector, but
-the current preview capture path supports an object with `name` only. It
-returns `actuation.source-table-spec-unsupported` when those extra fields are
-present. Do not use them in a runnable preview pipeline merely because offline
-validation accepts the resource.
+the capture path supports an object with `name` only and returns `TS0360010`
+when extra fields are present.
 
 ### `options`
 
 Reserved engine-option map (`{}`). Place connector settings in `config` and
 task-level read settings in `pipeline.settings`; any key inside `options` is
-rejected with `dsl.unknown-field`.
+rejected with `TS0010002`.
 
 ### `srs`
 
@@ -137,11 +135,19 @@ external-system preparation.
 
 ## Connection and node settings
 
-A connector can declare connection settings and settings for a particular node
-use. Supply its supported values in the existing source `config` map; tapstate
-routes them to the connector's corresponding configuration forms. There is no
-separate `node:` block in a source resource.
+`source.config` stores connection settings (host, port, database, credentials,
+and TLS options). Per-pipeline connector node parameters live on the pipeline's
+`source[].nodeConfig` rather than in `source.config`; new and rebuilt captures
+do not inherit general node parameters from the Source and fall back to the
+connector's native defaults when omitted. See
+[pipeline `source` references](/docs/reference/pipeline#source).
 
-Use the [connector guide](/docs/connectors) and the registered connector's live
-specification for field names, defaults, and required values. A catalog field
-does not establish support in a different connector artifact version.
+As an exception for before-image support, eligible CDC sources (such as MongoDB
+6.0+ when collection pre-images are confirmed during connection checks) default
+`preImage: true` on creation. When a connector declares a boolean `preImage`
+node parameter and a pipeline omits `nodeConfig.preImage`, tapstate falls back
+to the boolean `preImage` saved on the Source.
+
+Check the [connector directory](/docs/connectors) and the registered connector's
+live specification (`GET /api/connectors/{id}` or `tapstate connectors`) for
+exact field names, defaults, and required values.

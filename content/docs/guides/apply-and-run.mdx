@@ -9,8 +9,9 @@ ai:
 ---
 
 Use this guide for CLI authoring and automation on a **self-hosted server**. For the web workflow, see
-[Build a pipeline](/docs/guides/build-a-pipeline). The CLI examples cover
-the v0.8 client and self-hosted authentication. The CLI cannot use a Cloud browser session to apply these files.
+[Build a pipeline](/docs/guides/build-a-pipeline). The CLI connects to self-hosted
+servers using local accounts or machine tokens and does not sign in with Cloud
+browser sessions.
 
 `apply` validates resource files and stores them on the server. Lifecycle
 commands then request the state that the runtime converges toward. Applying a
@@ -33,6 +34,8 @@ Start an authenticated session in the workspace:
 tapstate -w work
 ```
 
+Press `F6` to open Shell:
+
 ```text
 connect http://127.0.0.1:8080
 login admin
@@ -52,7 +55,7 @@ The server reparses and validates each draft. The result reports:
 - `UNCHANGED` when the stored content hash already matches.
 
 Some checks require the source's discovered schema and therefore run only on
-the server. If apply returns `dsl.upsert-needs-key`, every selected source table
+the server. If apply returns `TS0010023`, every selected source table
 written with the default `upsert` mode needs a discovered primary key. Discover
 the source again and select keyed tables, or use `append` only when the delivery
 is insert-only. A unique index or `tables[].pk` does not satisfy this runtime
@@ -77,23 +80,23 @@ start orders_to_operational_state
 status orders_to_operational_state --watch
 ```
 
-Before accepting `start`, a v0.8 server runs read-only checks against the
-applied revision and the intended load. Once those checks allow it, `start`
-writes a `RUNNING` intent. `status --watch` reports observed runtime state,
-which can lag the command briefly.
+Before accepting `start`, the server runs read-only checks against the applied
+revision and the intended load. Once those checks allow it, `start` writes a
+`RUNNING` intent. `status --watch` reports observed runtime state, which can
+lag the command briefly.
 
-Verify data at the destination. A lifecycle command succeeding proves that the intent was accepted, not that rows arrived.
+Verify data at the destination after starting. Accepting a `start` command only
+records the desired state; inspect status, metrics, and target rows to confirm
+delivery.
 
 For Cloud Web confirmations, see [Review start checks](/docs/guides/build-a-pipeline#review-start-checks).
 Those controls share the same start-check concepts as these self-hosted CLI commands.
 
 ## Start checks
 
-These checks require the v0.8 server and matching clients. See
-[upgrade requirements](/docs/releases/v0.8#before-upgrading).
-
-Start checks apply to explicit starts from the Web, CLI, REST, and MCP. Read
-the report before deciding how to continue:
+Start checks run on explicit starts from the Web, CLI, REST, and MCP with a
+matching client and server version. Read the report before deciding how to
+continue:
 
 | Finding | Effect |
 |---|---|
@@ -154,10 +157,9 @@ was lost should be checked through `status` before another attempt.
 | `stop` | `RUNNING`, `PAUSED`, `FAILED`, `COMPLETED` | `STOPPED` | Asks for confirmation, then clears this pipeline's recovery position and operator state. |
 | `stop --keep-state` | `RUNNING`, `PAUSED`, `FAILED`, `COMPLETED` | `STOPPED` | Retains recovery positions and operator state for the next run. |
 
-An illegal transition returns `lifecycle.illegal-transition`. If edits cannot
-reuse a paused pipeline's state, `resume` returns
-`lifecycle.incompatible-revision`. Review the change and decide whether the
-next run can retain state or needs a full reload.
+An illegal transition returns `TS0280001`. If edits cannot reuse a paused
+pipeline's state, `resume` returns `TS0280002`. Review the change and decide
+whether the next run can retain state or needs a full reload.
 
 After whole-cache recovery, affected pipelines remain stopped and require
 separate [full-rebuild confirmation](/docs/manage/storage-recovery). The
@@ -220,5 +222,5 @@ See [State and storage](/docs/concepts/storage) and [Configure a cluster](/docs/
 
 - [Observe self-hosted pipelines](/docs/self-hosted/observe-pipelines)
 - [Troubleshoot self-hosted deployments](/docs/self-hosted/troubleshooting)
-- [v0.8 release limits](/docs/releases/v0.8#known-limits-and-issues)
+- [v0.9 release limits](/docs/releases/v0.9#known-limits-and-issues)
 - [Cloud Preview limits](/docs/limits)

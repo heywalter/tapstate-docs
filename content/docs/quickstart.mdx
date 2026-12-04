@@ -1,12 +1,12 @@
 ---
 title: Cloud quickstart
-description: Connect Atlas, add sample databases, and run an Order 360 pipeline in tapstate Cloud
+description: Initialize Hosted store, add sample databases, and run an Order 360 pipeline in tapstate Cloud
 ai:
   kind: guide
   id: cloud-quickstart
   maturity: preview
   modes: [snapshot, cdc]
-  aliases: [Quickstart, tapstate Cloud quickstart, Cloud getting started, Cloud nested pipeline, Order 360 demo]
+  aliases: [Quickstart, tapstate Cloud quickstart, Cloud getting started, Cloud nested pipeline, Order 360 demo, Hosted store]
 ---
 
 import { Aside, QuickstartModeSwitch } from '@/components/mdx';
@@ -16,13 +16,12 @@ import { Aside, QuickstartModeSwitch } from '@/components/mdx';
 An order-details screen needs the order, the customer, and the purchased items
 together. In a relational database, those records sit in three separate tables.
 In this quickstart, you will build an **Order 360 view** that combines them into
-one live MongoDB Atlas document per order, updated automatically via CDC.
+one live MongoDB document per order, updated automatically via CDC.
 
-You will complete four steps using supplied sample databases, with no SQL or
-source database setup required:
+You will complete four steps with no external database setup required:
 
 1. Create a Cluster
-2. Connect MongoDB Atlas storage
+2. Initialize storage with **Hosted store**
 3. Add the sample databases
 4. Run the Order 360 demo
 
@@ -30,22 +29,15 @@ source database setup required:
 
 ## Before you begin
 
-Prepare a [MongoDB Atlas deployment](https://www.mongodb.com/docs/atlas/create-connect-deployments/)
-(the supplied MySQL and PostgreSQL samples provide the input data, while Atlas
-holds pipeline state and output documents). Your Atlas deployment is separate
-from the tapstate subscription and may have its own costs:
+No source database or external MongoDB Atlas account is needed to complete this
+quickstart. **Hosted store** (experimental, backed by an Atlas M10 instance up
+to 10 GB) provides Cluster storage alongside the supplied sample databases.
 
-- **Deployment and URI:** Use an Atlas replica set over public TLS with
-  username/password authentication (`mongodb+srv://` or `mongodb://` with
-  `authSource=admin`; standalone servers, client certificates, and
-  custom-CA-only default targets are not supported).
-- **Database user and databases:** Create a [database user](https://www.mongodb.com/docs/atlas/security-add-mongodb-users/)
-  (not your Atlas console login) with `readWrite` permissions on `tapstate_cache`
-  and `tapstate_views` (custom roles must also allow listing collections on
-  `tapstate_cache` to verify it is empty). Keep the two database names
-  distinct, reserve both for this Cluster, and retain `tapstate_cache` after
-  setup ([State and storage](/docs/concepts/storage)). You will add the
-  Cluster's IP to the Atlas access list in step 2.
+If you prefer to connect your own MongoDB Atlas deployment instead, choose
+**MongoDB Atlas cluster** in step 2 with a `mongodb+srv://` (or `mongodb://`
+with `authSource=admin`) URI whose database user has `readWrite` permissions on
+two distinct databases (`tapstate_cache` and `tapstate_views`) after adding the
+Cluster IP to your Atlas IP access list.
 
 ## 1. Create a Cluster
 
@@ -68,7 +60,7 @@ one, open it from **Clusters** and continue to storage setup.
 
    [![Cloud instance plans showing Starter, Pro, and Enterprise specifications and trial labels](/images/quickstart/cloud-instance-plans.png)](/images/quickstart/cloud-instance-plans.png)
 
-   Review the current price and trial eligibility in the console. The managed storage shown in the plan does not replace the Atlas deployment you prepare.
+   Review the current price and trial eligibility in the console.
 
 5. Wait for **Cluster is ready**, then select **Open Cluster Console**.
 
@@ -79,26 +71,24 @@ and a pipeline.
 
 ## 2. Connect storage
 
-MongoDB Atlas is MongoDB's managed cloud document database. Your Cluster uses it to store pipeline recovery state (`tapstate_cache`) and the assembled output documents your applications read (`tapstate_views`).
+Your Cluster uses MongoDB storage to hold pipeline recovery state
+(`tapstate_cache`) and the assembled output documents your applications read
+(`tapstate_views`).
 
-1. In **Connect Atlas Storage**, add the displayed Cluster IP to your Atlas
-   project's [IP access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/).
-   Add a single-IP entry (`/32` for IPv4). Use the Cluster's IP; if you also
-   connect from your computer with Compass or `mongosh`, add your own public IP
-   separately.
-2. Copy the URI from the Atlas [connection dialog](https://www.mongodb.com/docs/atlas/driver-connection/)
-   and paste it into **Connection URI** using the database user prepared above.
-   If prompted for a password placeholder, enter the password and select
-   **Apply password** (which URI-encodes it). Keep `tapstate_cache` and
-   `tapstate_views` or use **Customize** to set different names; you do not need
-   to pre-create them, and **Advanced settings** lets you supply a Cache CA if
-   required.
-3. Select **Connect** and wait for initialization to finish. If setup reports
-   that the Cache database is occupied (even by an empty collection), select
-   **Use suggested name** or enter another empty database name rather than
-   deleting existing collections.
+1. In **Connect Atlas Storage**, keep **Hosted store** selected (the default
+   option: an experimental Atlas M10 instance supporting up to 10 GB of data
+   storage). Tapstate creates `tapstate_cache` and `tapstate_views`
+   automatically; select **Customize** if you want different database names.
 
-   [![Connect Atlas Storage with the Cluster IP, connection URI, and two database names](/images/quickstart/cloud-connect-storage.png)](/images/quickstart/cloud-connect-storage.png)
+   [![Connect Atlas Storage in Cluster Quickstart with Hosted store selected by default](/images/quickstart/cloud-connect-storage.png)](/images/quickstart/cloud-connect-storage.png)
+
+2. Select **Continue** and wait for initialization to finish.
+
+To use your own MongoDB Atlas deployment instead, select **MongoDB Atlas
+cluster**, [allowlist](https://www.mongodb.com/docs/atlas/security/ip-access-list/) the Cluster IP in Atlas, and enter a `mongodb+srv://` or
+`mongodb://` URI (with `authSource=admin`) for a database user with `readWrite`
+permissions on the two databases.
+
 
 <Aside type="note" title="If setup is interrupted">
   If you close the tab or hit a timeout, reopen the same Cluster instead of

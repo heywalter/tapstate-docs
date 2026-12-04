@@ -39,22 +39,25 @@ States include:
   graph to drain and the target to acknowledge its writes;
 - `FAILED`: the running job stopped unexpectedly.
 
-The status response separates three facts:
+The status response separates four facts:
 
 | Field | Meaning |
 |---|---|
 | `state` / `observedState` | Runtime state. Before the first observation, `state` is `NEW` and `observedState` is omitted. |
 | `desiredState` | The requested lifecycle intent, when available. |
 | `displayState` | The display phase, which can include `DRAFT`, `NOT_STARTED`, or `STARTING`. |
+| `stopState` | Stop cleanup phase when stopping or stopped: `CLEARING`, `RETAINED`, or `CLEARED`. |
 
 A saved draft can have `displayState: DRAFT` and `hasArtifact: false`. In Web
 and REST status responses, an applied pipeline whose catalog state is `NEW` has
 `displayState: NOT_STARTED`, and a start request can show
-`displayState: STARTING` before the first runtime observation (an older v0.7
-CLI prints only the underlying runtime `state`). Display phases do not create an
-`observedAt` timestamp. Once an observation exists, `observedAt` records when it
-was captured; inspect its freshness alongside logs and confirmed target
-progress.
+`displayState: STARTING` before the first runtime observation. Display phases do
+not create an `observedAt` timestamp. For startup milestone progress
+(`START_ACCEPTED`, `EXECUTION_PLAN_PREPARED`, `CONNECTORS_READY`,
+`ENGINE_RUNNING`, `CDC_READY`, `INITIAL_LOAD_COMPLETED`), query
+`GET /api/pipelines/{id}/run-progress`. Once an observation exists, `observedAt`
+records when it was captured; inspect its freshness alongside logs and confirmed
+target progress.
 
 When a job fails, the CLI status output includes `failureCode` and
 `failureMessage` with the `FAILED` state. `failureCode` is the stable machine
@@ -101,8 +104,8 @@ solely because its frontier is pinned. The explanation checks target-confirmed
 load completion first and includes per-table stages and row counts when
 available. A landed table can still be diagnosed as stalled.
 
-If no observation exists, the read returns `monitor.no-observation`. Missing
-evidence must not become a healthy state in a dashboard.
+If no observation exists, the read returns `TS0400001`. Missing evidence must
+not become a healthy state in a dashboard.
 
 ## Read metrics
 
@@ -111,24 +114,30 @@ metrics orders_to_operational_state
 ```
 
 Numeric metrics form an open map. The REST response reports target-confirmed
-positions separately as `targetAckedPosition`, keyed by table. Its
-`positionsNotCollected` field names positions the runtime does not measure;
-do not infer them from the positions it does return. Structured `facts` include
-measurement types, units, timestamps, and attributes when available.
+positions separately as `targetAckedPosition`, keyed by table, with opaque
+SHA-256 fingerprints (`opaque-v1:<sha256>`). Its `positionsNotCollected` field
+names positions the runtime does not measure; do not infer them from the
+positions it does return. Structured `facts` include measurement types, units,
+timestamps, and attributes when available.
 
 For a pipeline that uses `nest`, the runtime reports one
 `nestDeadLettered.<namespace>` entry for each namespace that could not place
 changes into a document. The entry is absent when that namespace has no
 discarded changes; the runtime does not emit one aggregate `dead_lettered` key.
-Check the pipeline logs for the failure code and affected key. If you need a
-pipeline-wide total, sum the namespace entries in your client.
+Check the pipeline logs for the failure code and affected key.
+
+For a pipeline that uses `aggregate`, metrics include per-step counters
+`aggregateRows.<step>`, `aggregateGroups.<step>`, `aggregateStateEntries.<step>`,
+`aggregateTombstones.<step>`, `aggregateLargestGroupRows.<step>`,
+`aggregateFailedGroups.<step>`, `aggregateInputs.<step>`,
+`aggregateStateWrites.<step>`, and `aggregateOrderConflicts.<step>`.
 
 An absent metric is unavailable, not zero. Do not build a strict parser that
 rejects new metric keys.
 
 Unlike status, metrics, snapshot, and explanation reads require a runtime
-observation. An applied pipeline without one returns `monitor.no-observation`.
-A draft without a published artifact returns `lifecycle.unknown-pipeline`.
+observation. An applied pipeline without one returns `TS0400001`. A draft
+without a published artifact returns `TS0280005`.
 
 ### Nest state and cold-layer metrics
 
@@ -170,9 +179,8 @@ See [CLI position commands](/docs/reference/cli#inspect-and-adjust-checkpoint-po
 snapshot orders_to_operational_state
 ```
 
-The snapshot REST endpoint (and v0.8 CLI) returns `initialLoad`, with
-current-run progress for every table requiring an initial load (the older v0.7
-CLI `snapshot` command reads the legacy `snapshot` map):
+The snapshot REST endpoint and CLI return `initialLoad`, with current-run
+progress for every table requiring an initial load:
 
 | Stage | Meaning |
 |---|---|
@@ -183,8 +191,8 @@ CLI `snapshot` command reads the legacy `snapshot` map):
 
 The N/M total counts target-confirmed tables out of all tables requiring an
 initial load for this run. It is not a row percentage. Measured rows and
-estimated totals are separate; either can be unavailable. Estimates never
-establish completion.
+estimated totals are separate; either can be unavailable. Wait for `LANDED`
+rather than relying on estimated row counts.
 
 `SNAPSHOTTING` means initial loading is outstanding. `MIXED` means some
 tables have landed and can follow CDC while others still load. `STREAMING`
@@ -204,8 +212,8 @@ persisted completion count. This retained completion does not apply to
 `snapshot_only` runs.
 
 A missing total must not be interpreted as 0% or 100%. Compare target counts
-and representative keyed samples; an empty `snapshot` result alone does not
-establish success or failure.
+and representative keyed samples rather than relying on an empty `snapshot`
+result.
 
 ## Read recent history
 
@@ -215,9 +223,12 @@ Choose a time range that contains your run. For example:
 metrics orders_to_operational_state --from 2026-09-29T01:00:00Z --to 2026-09-29T02:00:00Z --resolution 5m --table orders
 ```
 
-History reports target-confirmed output rates and lag for explicitly selected
-tables. Lag is the age of the last source event acknowledged by the target, not a
-count of queued rows. Omitting `--table` omits table lag.
+History reports target-confirmed output rates, average CDC delivery latency
+(`cdcDelivery: { sampleCount, averageMillis }` in REST, rendered as
+`cdc.delivery.avg=<n>ms samples=<count>` in CLI when CDC samples exist), and
+event age for explicitly selected tables. Lag is the age of the last source
+event acknowledged by the target, not a count of queued rows. Omitting `--table`
+omits table lag.
 
 - Sampling defaults to once per 60 seconds; retention defaults to 15 days.
   Operators can change `tapstate.metrics.history.sample-interval` and
@@ -266,8 +277,10 @@ Self-hosted servers default the MongoDB driver's `org.mongodb.driver` logger
 to `WARN`, keeping routine topology and connection-setting messages out of the
 normal stream. Operators can temporarily override it with
 `logging.level.org.mongodb.driver=INFO` in server configuration when diagnosing
-a driver problem. Restore the normal level afterward and remove credentials
-or sensitive data before sharing logs.
+a driver problem. You can also adjust a running pipeline's log level without
+restarting via `POST /api/pipelines/{id}:log-level` or by pressing `l` in the
+CLI TUI **Logs** view (`5`). Restore `INFO` afterward and remove credentials or
+sensitive data before sharing logs.
 
 ### Connector log forwarding
 

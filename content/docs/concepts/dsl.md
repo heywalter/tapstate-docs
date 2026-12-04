@@ -94,12 +94,12 @@ files to Git, the shared resource contract gives you:
 - Schema validation and deterministic diagnostics before deployment
 - One resource model shared by the web builder, CLI, REST API, and MCP
 
-## What validation proves
+## What validation checks
 
-Offline validation checks resource syntax, cross-references, and known catalog
-rules. It does not open network connections, install connector JARs, or verify
-that every schema-declared feature is active on your server.
+Offline validation checks resource syntax, cross-references, and bundled catalog
+rules. It does not open network connections, install connector JARs, or check
+runtime capabilities on a remote server.
 
-After validation, test connectivity and sample data in a non-production
+After validation, test connectivity and preview sample data in a non-production
 environment. See the [resource grammar](/docs/reference/dsl-grammar) for the
 full validation boundary.

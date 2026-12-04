@@ -13,9 +13,9 @@ connection, pipeline, and observation operations. Self-hosted servers use local
 accounts; Cloud uses its managed sign-in flow.
 
 The [local quickstart](/docs/overview/quickstart) covers disposable Docker
-evaluation. For a persistent self-hosted v0.8 deployment, initialize storage
-before creating the first administrator. If your server already has an account,
-go directly to the sign-in steps.
+evaluation. For a persistent self-hosted deployment, initialize storage before
+creating the first administrator. If your server already has an account, go
+directly to the sign-in steps.
 
 ## Sign in on the web
 
@@ -32,24 +32,24 @@ flow. The server exchanges the one-time code for a host-only, secure,
 HTTP-only session cookie. Use HTTPS and the assigned cluster hostname; local
 bootstrap and username/password login are unavailable in Cloud mode.
 
-For a three-layer self-hosted v0.8 installation, initialize storage and create
-the first administrator through the installation address below. The older
-`/auth/bootstrap` example applies only to the v0.7 layout. Ordinary web users
-sign in with an existing account; they do not repeat installation.
+For a three-layer self-hosted installation, initialize storage and create the
+first administrator through the installation address below. The legacy
+`/auth/bootstrap` example applies only to the older v0.7 layout. Ordinary web
+users sign in with an existing account; they do not repeat installation.
 
 ## Initialize storage
 
-Use these steps with a v0.8 server distribution that includes three-layer
-storage and its matching web application. Do not start a v0.8 server against an
-older v0.7 metadata database; prepare a separate installation and follow
-[Upgrade to v0.8](/docs/guides/upgrade-to-v0-8).
+Use these steps with a three-layer self-hosted server distribution and its
+matching web application. Do not start a three-layer server against an older
+v0.7 metadata database; prepare a separate installation first.
 
 Before starting:
 
-- [Stage the MongoDB connector before saving storage](/docs/guides/register-connectors#prepare-the-initial-storage-connector).
-  It must be available before first-administrator creation and sign-in.
-  Other source connectors can be registered after sign-in. Standalone binary
-  or JAR deployments also require JDK 21.
+- **MongoDB connector:** The `ghcr.io/tapstate/tapstate:0.9.0` Docker image and
+  the `tapstate-op` archive bundle the MongoDB connector automatically. For
+  custom minimal JAR builds without bundled connectors,
+  [stage the MongoDB connector before saving storage](/docs/guides/register-connectors#prepare-the-initial-storage-connector).
+  Standalone binary or JAR deployments also require JDK 21.
 - Configure [ordinary browser access](#configure-self-hosted-browser-access)
   before starting the service. The installation page's loopback address does
   not configure HTTPS or authorize browser login at the normal service address.
@@ -62,7 +62,7 @@ Before starting:
   database. For first-time setup, Durable cache must contain no collections
   (including empty ones), and the account must be able to list collections. If
   setup rejects an occupied Cache database, choose a fresh empty cache database
-  or inspect the existing deployment—do not wipe another installation's active
+  or inspect the existing deployment; do not wipe another installation's active
   storage. For wholly lost Cloud or runtime cache recovery, see
   [storage recovery](/docs/manage/storage-recovery).
 - Choose persistent local storage for the installation directory. Its parent
@@ -82,7 +82,7 @@ chosen path:
 ```
 
 Keep your normal service port, TLS, and connector seed configuration (in the
-`ghcr.io/tapstate/tapstate:0.8.0` container image, pass the same arguments to
+`ghcr.io/tapstate/tapstate:0.9.0` container image, pass the same arguments to
 `java -jar /opt/tapstate/tapstate.jar`). These are server commands; installing
 the client CLI does not perform this setup.
 
@@ -169,11 +169,11 @@ explicit restart prompt with the same directory and settings. A public
 
 ## Configure self-hosted browser access
 
-Starting with v0.8, the web application restores a valid self-hosted session
-when you reload the page or open another tab on the same origin. It keeps the
-short-lived access token in tab memory and uses an HttpOnly cookie to obtain
-fresh tokens. Ordinary `/api/**` requests still require a Bearer token; the
-browser session cookie does not authenticate those requests by itself.
+The web application restores a valid self-hosted session when you reload the
+page or open another tab on the same origin. It keeps the short-lived access
+token in tab memory and uses an HttpOnly cookie to obtain fresh tokens.
+Ordinary `/api/**` requests still require a Bearer token; the browser session
+cookie does not authenticate those requests by itself.
 
 For normal deployments, serve the web application and API from the same HTTPS
 origin. Configure these environment variables on the **server process**:
@@ -192,11 +192,12 @@ Apply the settings through your deployment configuration and restart the
 server, then open the configured HTTPS origin and sign in.
 
 For local HTTP development, both the browser hostname and the immediate
-connection seen by the server must be loopback. A Docker port mapping or SSH
-tunnel alone does not establish that server-side condition. Cookies are shared
-across ports on the same hostname, so another local service can receive the
-session credential. Use this opt-in only with trusted local services and a
-trusted browser profile; prefer HTTPS with a dedicated hostname otherwise.
+connection seen by the server must be loopback; a Docker port mapping or SSH
+tunnel alone may still present a non-loopback peer address to the server.
+Cookies are shared across ports on the same hostname, so another local service
+can receive the session credential. Use this opt-in only with trusted local
+services and a trusted browser profile; prefer HTTPS with a dedicated hostname
+otherwise.
 
 After signing in, reload the page and open another tab at the same origin to
 check that the session restores. Sign out through the application when done.
@@ -214,8 +215,8 @@ client integration details.
 
 ### Before you begin (v0.7)
 
-The following bootstrap example is for the **v0.7 self-hosted layout**. For a
-three-layer v0.8 installation, use [Initialize storage](#initialize-storage)
+The following bootstrap example is for the **legacy v0.7 self-hosted layout**.
+For a three-layer installation, use [Initialize storage](#initialize-storage)
 instead.
 
 - Start a preview server with its control port bound to loopback or another protected interface.
@@ -266,7 +267,7 @@ Start an interactive session:
 tapstate -w work
 ```
 
-Then connect and sign in:
+Press `F6` to open Shell, then connect and sign in:
 
 ```text
 connect http://127.0.0.1:8080
