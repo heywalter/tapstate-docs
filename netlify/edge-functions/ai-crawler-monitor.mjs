@@ -35,6 +35,7 @@ const BOT_RULES = [
   { name: 'Gemini-Deep-Research', vendor: 'Google', category: 'ai_user_fetch', re: /Gemini-Deep-Research/i },
   { name: 'GrokAgent', vendor: 'xAI', category: 'ai_user_fetch', re: /GrokAgent/i },
   { name: 'MistralAI-User', vendor: 'Mistral', category: 'ai_user_fetch', re: /MistralAI-User/i },
+  { name: 'Meta-ExternalFetcher', vendor: 'Meta', category: 'ai_user_fetch', re: /Meta-ExternalFetcher/i },
   { name: 'FirecrawlAgent', vendor: 'Firecrawl', category: 'ai_user_fetch', re: /FirecrawlAgent/i },
 
   // 3. AI training and general AI crawlers
@@ -48,7 +49,7 @@ const BOT_RULES = [
   { name: 'MiniMaxBot', vendor: 'MiniMax', category: 'ai_training', re: /MiniMaxBot/i },
   { name: 'QwenBot', vendor: 'Alibaba', category: 'ai_training', re: /QwenBot|TongyiBot/i },
   { name: 'Bytespider', vendor: 'ByteDance', category: 'ai_training', re: /Bytespider|DoubaoBot/i },
-  { name: 'Meta-ExternalAgent', vendor: 'Meta', category: 'ai_training', re: /Meta-ExternalAgent|meta-externalfetcher/i },
+  { name: 'Meta-ExternalAgent', vendor: 'Meta', category: 'ai_training', re: /Meta-ExternalAgent/i },
   { name: 'Amazonbot', vendor: 'Amazon', category: 'ai_training', re: /Amazonbot/i },
   { name: 'CohereBot', vendor: 'Cohere', category: 'ai_training', re: /cohere-ai|cohere-training-data-crawler/i },
   { name: 'CCBot', vendor: 'CommonCrawl', category: 'ai_training', re: /CCBot/i },
